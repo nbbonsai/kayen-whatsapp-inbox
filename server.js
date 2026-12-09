@@ -31,7 +31,7 @@ app.post("/webhook", (req, res) => {
 app.post("/send", async (req, res) => {
   try {
     const response = await fetch(
-      `https://graph.facebook.com/vXX.X/${PHONE_NUMBER_ID}/messages`,
+      `https://graph.facebook.com/v27.0/${PHONE_NUMBER_ID}/messages`,
       {
         method: "POST",
         headers: {
