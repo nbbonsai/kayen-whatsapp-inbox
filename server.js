@@ -310,17 +310,17 @@ export default {
 
       if (
         mode === "subscribe" &&
-        env.VERIFY_TOKEN &&
-        token === env.VERIFY_TOKEN &&
+        env.KAYEN_VERIFY_TOKEN &&
+        token === env.KAYEN_VERIFY_TOKEN &&
         challenge !== null
       ) {
         return new Response(challenge, { status: 200 });
       }
       return new Response(JSON.stringify({
   modeOk: mode === "subscribe",
-  secretConfigured: Boolean(env.VERIFY_TOKEN),
+  secretConfigured: Boolean(env.KAYEN_VERIFY_TOKEN),
   envKeys: Object.keys(env),
-  tokenMatches: Boolean(env.VERIFY_TOKEN) && token === env.VERIFY_TOKEN,
+  tokenMatches: Boolean(env.KAYEN_VERIFY_TOKEN) && token === env.KAYEN_VERIFY_TOKEN,
   challengePresent: challenge !== null
 }), {
   status: 200,
