@@ -303,31 +303,28 @@ export default {
       return html(PAGE);
     }
 
-    if (path === "/webhook" && method === "GET") {
-      const mode = url.searchParams.get("hub.mode");
-      const token = url.searchParams.get("hub.verify_token");
-      const challenge = url.searchParams.get("hub.challenge");
+   if (path === "/webhook" && method === "GET") {
+  const mode = url.searchParams.get("hub.mode");
+  const token = url.searchParams.get("hub.verify_token");
+  const challenge = url.searchParams.get("hub.challenge");
 
-      if (
-        mode === "subscribe" &&
-        env.KAYEN_VERIFY_TOKEN &&
-        token === env.KAYEN_VERIFY_TOKEN &&
-        challenge !== null
-      ) {
-        return new Response(challenge, { status: 200 });
+  if (
+    mode === "subscribe" &&
+    env.KAYEN_VERIFY_TOKEN &&
+    token === env.KAYEN_VERIFY_TOKEN &&
+    challenge !== null
+  ) {
+    return new Response(challenge, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain",
+        "Cache-Control": "no-store"
       }
-      return new Response(JSON.stringify({
-  modeOk: mode === "subscribe",
-  secretConfigured: Boolean(env.KAYEN_VERIFY_TOKEN),
-  envKeys: Object.keys(env),
-  tokenMatches: Boolean(env.KAYEN_VERIFY_TOKEN) && token === env.KAYEN_VERIFY_TOKEN,
-  challengePresent: challenge !== null
-}), {
-  status: 200,
-  headers: { "Content-Type": "application/json" }
-});
-    }
+    });
+  }
 
+  return new Response("Forbidden", { status: 403 });
+}
     if (path === "/webhook" && method === "POST") {
       if (!env.DB) return json({ error: "D1 database is not connected." }, 500);
 
