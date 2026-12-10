@@ -1,6 +1,14 @@
+
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kayen-whatsapp-inbox",
   "main": "server.js",
-  "compatibility_date": "2026-12-10"
+  "compatibility_date": "2026-12-10",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kayen-inbox-db",
+      "database_id": "31a068dd-e5be-4f5d-ba1b-c6c303bd04d8"
+    }
+  ]
 }
