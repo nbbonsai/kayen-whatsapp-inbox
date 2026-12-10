@@ -316,7 +316,15 @@ export default {
       ) {
         return new Response(challenge, { status: 200 });
       }
-      return new Response("Forbidden", { status: 403 });
+      return new Response(JSON.stringify({
+  modeOk: mode === "subscribe",
+  secretConfigured: Boolean(env.VERIFY_TOKEN),
+  tokenMatches: Boolean(env.VERIFY_TOKEN) && token === env.VERIFY_TOKEN,
+  challengePresent: challenge !== null
+}), {
+  status: 200,
+  headers: { "Content-Type": "application/json" }
+});
     }
 
     if (path === "/webhook" && method === "POST") {
