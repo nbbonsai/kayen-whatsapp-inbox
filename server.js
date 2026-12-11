@@ -1,611 +1,196 @@
-
 const GRAPH_API_VERSION = "v27.0";
 
-function json(data, status = 200, headers = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      ...headers,
-    },
-  });
-}
-
-function html(content) {
-  return new Response(content, {
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "no-store",
-    },
-  });
-}
-
+const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
+  status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers }
+});
+const html = (content) => new Response(content, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 function cookieValue(request, name) {
   const cookies = request.headers.get("Cookie") || "";
-  const match = cookies.match(
-    new RegExp("(?:^|;\\s*)" + name + "=([^;]+)")
-  );
+  const match = cookies.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
   return match ? match[1] : null;
 }
-
 async function signSession(expiry, secret) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-
-  const signature = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(String(expiry))
-  );
-
-  const bytes = new Uint8Array(signature);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-
-  return btoa(binary)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(String(expiry)));
+  let binary = ""; for (const byte of new Uint8Array(signature)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-
 async function isAuthenticated(request, env) {
   if (!env.APP_PASSWORD) return false;
-
-  const token = cookieValue(request, "kayen_session");
-  if (!token) return false;
-
-  const parts = token.split(".");
-  if (parts.length !== 2) return false;
-
-  const expiry = Number(parts[0]);
-  if (!Number.isFinite(expiry) || expiry < Date.now()) return false;
-
-  const expected = await signSession(expiry, env.APP_PASSWORD);
-  return parts[1] === expected;
+  const token = cookieValue(request, "kayen_session"); if (!token) return false;
+  const parts = token.split("."); if (parts.length !== 2) return false;
+  const expiry = Number(parts[0]); if (!Number.isFinite(expiry) || expiry < Date.now()) return false;
+  return parts[1] === await signSession(expiry, env.APP_PASSWORD);
+}
+async function ensureExtras(db) {
+  const statements = [
+    `CREATE TABLE IF NOT EXISTS contact_details (phone TEXT PRIMARY KEY, email TEXT, company TEXT, address TEXT, status TEXT DEFAULT 'Nouveau', source TEXT DEFAULT 'WhatsApp', favorite INTEGER DEFAULT 0, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`,
+    `CREATE TABLE IF NOT EXISTS contact_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, contact_phone TEXT NOT NULL, note TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)`,
+    `CREATE TABLE IF NOT EXISTS labels (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, color TEXT DEFAULT '#8d6c50')`,
+    `CREATE TABLE IF NOT EXISTS contact_labels (contact_phone TEXT NOT NULL, label_id INTEGER NOT NULL, PRIMARY KEY(contact_phone,label_id))`,
+    `CREATE TABLE IF NOT EXISTS quick_replies (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)`,
+    `CREATE TABLE IF NOT EXISTS inbox_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL)`
+  ];
+  for (const sql of statements) await db.prepare(sql).run();
 }
 
-const PAGE = `<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KAYEN Inbox</title>
+const PAGE = `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KAYEN Inbox</title>
 <style>
-:root{--ink:#25231f;--muted:#827d75;--line:#ece8e1;--paper:#fff;--canvas:#f5f3ef;--brown:#8d6c50;--brown-dark:#6f523b;--sand:#eee7de;--green:#dcebdc;--shadow:0 8px 30px rgba(50,40,28,.06)}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--canvas);color:var(--ink)}button,input{font:inherit}button{cursor:pointer;transition:.18s ease}button:disabled{opacity:.5;cursor:not-allowed}
-#login{max-width:410px;margin:12vh auto;background:white;padding:34px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}h1{margin:0 0 8px;color:var(--brown-dark);letter-spacing:.08em;font-size:27px}.muted{color:var(--muted);font-size:14px}#login input{width:100%;padding:14px;border:1px solid var(--line);border-radius:10px;margin:18px 0 12px;outline-color:var(--brown)}.primary{background:var(--brown);color:white;border:0;border-radius:10px;padding:12px 18px;font-weight:650}.primary:hover{background:var(--brown-dark)}#login button{width:100%}#error{color:#b64035;margin-top:12px;font-size:14px}
-#app{display:none;height:100vh;max-height:100vh;padding:16px;gap:14px;grid-template-rows:64px 1fr}header{background:var(--paper);border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;box-shadow:var(--shadow)}header h2{margin:0;font-size:19px;letter-spacing:.11em;color:var(--brown-dark)}.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:3px}header button{background:white;color:var(--brown-dark);border:1px solid var(--line);padding:9px 13px;border-radius:9px}
-.layout{min-height:0;display:grid;grid-template-columns:310px minmax(320px,1fr) 245px;gap:14px}.sidebar,.chat,.profile{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}.sidebar{display:flex;flex-direction:column}.side-head{padding:19px 17px 14px;border-bottom:1px solid var(--line)}.side-head-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.side-title{font-size:12px;font-weight:750;letter-spacing:.12em;color:var(--muted)}.count{font-size:11px;background:var(--sand);color:var(--brown-dark);padding:4px 8px;border-radius:20px}.search-wrap{position:relative}.search-wrap input{width:100%;padding:11px 12px 11px 34px;border:1px solid var(--line);background:#faf9f7;border-radius:10px;outline-color:var(--brown);font-size:13px}.search-wrap:before{content:'⌕';position:absolute;left:12px;top:5px;color:var(--muted);font-size:22px}.filter-row{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}.filter-chip{border:1px solid var(--line);background:white;color:var(--muted);padding:6px 9px;border-radius:20px;font-size:11px}.filter-chip.active{background:var(--sand);color:var(--brown-dark);border-color:#e4d7c8}.contact-list{overflow:auto;flex:1}.contact{padding:14px 15px;border-bottom:1px solid #f1eee9;cursor:pointer;display:flex;gap:11px;align-items:center}.contact:hover,.contact.active{background:#f8f5f1}.avatar{width:38px;height:38px;border-radius:50%;background:var(--sand);color:var(--brown-dark);display:grid;place-items:center;font-weight:750;font-size:13px;flex:none}.contact-copy{min-width:0;flex:1}.contact strong{display:block;margin-bottom:5px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.contact small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chat{display:flex;flex-direction:column;min-width:0}.chat-title{padding:15px 20px;background:#fff;border-bottom:1px solid var(--line);font-weight:700;min-height:69px;display:flex;align-items:center;gap:11px}.chat-title .title-meta{font-size:11px;color:var(--muted);font-weight:400;margin-top:3px}#messages{flex:1;overflow:auto;padding:22px;background:#f7f6f3}.bubble{max-width:72%;padding:12px 14px;border-radius:14px;margin:9px 0;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 8px #00008;font-size:13px;line-height:1.5}.inbound{background:white;margin-right:auto;border:1px solid #f0ede8;border-bottom-left-radius:4px}.outbound{background:var(--green);margin-left:auto;border-bottom-right-radius:4px}.bubble small{display:block;color:#758174;font-size:10px;margin-top:7px}.composer{display:flex;gap:10px;padding:14px;background:white;border-top:1px solid var(--line);align-items:center}.attach-btn{width:42px;height:42px;flex:none;border:1px solid var(--line);border-radius:50%;background:#faf9f7;color:var(--brown-dark);font-size:22px}.attach-btn:hover{background:var(--sand)}#fileInput{display:none}#fileName{font-size:11px;color:var(--muted);padding:0 14px;background:white}.composer input{flex:1;min-width:0;border:1px solid var(--line);border-radius:24px;padding:12px 16px;outline-color:var(--brown);background:#faf9f7;font-size:13px}.composer button{border-radius:24px;padding:0 20px}#notice{padding:7px 16px;color:var(--muted);font-size:11px;background:white}.profile{padding:19px 15px}.profile h3{font-size:11px;letter-spacing:.12em;color:var(--muted);margin:0 0 18px}.profile-card{text-align:center;padding:10px 0 18px;border-bottom:1px solid var(--line)}.profile-avatar{width:58px;height:58px;border-radius:50%;margin:0 auto 10px;background:var(--sand);display:grid;place-items:center;color:var(--brown-dark);font-size:19px;font-weight:750}.profile-card strong{display:block;font-size:13px}.profile-card small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.profile-section{padding:16px 0;border-bottom:1px solid var(--line)}.profile-label{font-size:10px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:7px}.profile-value{font-size:12px;overflow-wrap:anywhere}.empty{padding:25px;color:var(--muted);text-align:center;font-size:13px}
-@media(max-width:1050px){.layout{grid-template-columns:270px minmax(300px,1fr)}.profile{display:none}}@media(max-width:700px){#app{padding:7px;gap:7px}.layout{grid-template-columns:105px minmax(0,1fr);gap:7px}.side-head{padding:12px 8px}.side-title{font-size:10px}.search-wrap input{padding:8px 5px 8px 25px;font-size:10px}.search-wrap:before{left:8px}.filter-row{display:none}.contact{padding:10px 6px;gap:5px}.avatar{width:29px;height:29px;font-size:10px}.contact strong{font-size:10px}.contact small{font-size:9px}.chat-title{padding:12px;font-size:13px}.bubble{max-width:90%}.composer{padding:9px;gap:6px}.composer button{padding:0 12px}}
-</style>
-</head>
-<body>
-<section id="login">
-<h1>KAYEN Inbox</h1>
-<p class="muted">Connecte-toi à ta messagerie professionnelle.</p>
-<form id="loginForm">
-<input id="password" type="password" placeholder="Mot de passe" required>
-<button class="primary" type="submit">Se connecter</button>
-</form>
-<div id="error"></div>
-</section>
-
+:root{--bg:#f4f2ee;--panel:#fff;--ink:#292722;--muted:#888278;--line:#eae5dd;--brown:#8b6b50;--dark:#674a34;--sand:#f1e9df;--green:#e3f0e3;--red:#b85d51;--shadow:0 8px 28px #44331b0b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.hidden{display:none!important}.muted{color:var(--muted)}.primary{background:var(--brown);color:#fff;border:0;border-radius:10px;padding:10px 15px;font-weight:650}.primary:hover{background:var(--dark)}.secondary{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--dark)}.danger{color:var(--red);border-color:#efd8d4}.field{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;outline-color:var(--brown)}textarea.field{min-height:92px;resize:vertical}.small{font-size:12px}.pill{display:inline-flex;align-items:center;padding:4px 8px;border-radius:20px;background:var(--sand);color:var(--dark);font-size:11px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+#login{width:min(420px,calc(100% - 32px));margin:12vh auto;padding:32px}#login h1{margin:0;color:var(--dark);letter-spacing:.12em;font-size:27px}#login input{margin:20px 0 12px}#login button{width:100%}#error{color:var(--red);margin-top:12px}
+#app{display:none;min-height:100vh;padding:16px;grid-template-columns:230px minmax(0,1fr);gap:15px}.rail{padding:18px 12px;display:flex;flex-direction:column;gap:8px;min-height:calc(100vh - 32px)}.brand{padding:5px 10px 22px}.brand b{font-size:20px;letter-spacing:.16em;color:var(--dark)}.brand span{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em;margin-top:4px}.nav{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;border:0;background:transparent;color:#6d675e;text-align:left}.nav.active,.nav:hover{background:var(--sand);color:var(--dark);font-weight:700}.nav .ico{width:20px;text-align:center;font-size:17px}.rail-bottom{margin-top:auto}.main{min-width:0;display:flex;flex-direction:column;gap:14px}.topbar{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px}.topbar h1{font-size:18px;margin:0}.topbar p{margin:4px 0 0;color:var(--muted);font-size:12px}.top-actions{display:flex;gap:8px;align-items:center}.view{display:none;min-height:0}.view.active{display:block}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}.stat{padding:17px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:26px;margin-top:9px;color:var(--dark)}.stat .symbol{float:right;background:var(--sand);padding:8px;border-radius:10px}.dashboard-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.panel{padding:18px}.panel h3{font-size:14px;margin:0 0 14px}.barrow{display:grid;grid-template-columns:100px 1fr 35px;align-items:center;gap:10px;margin:13px 0;font-size:12px}.bar{height:8px;background:#f0ece6;border-radius:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brown);border-radius:10px}
+.inbox-grid{display:grid;grid-template-columns:280px minmax(300px,1fr) 260px;gap:12px;height:calc(100vh - 125px);min-height:500px}.inbox-list,.conversation,.client-panel{overflow:hidden;display:flex;flex-direction:column}.section-head{padding:16px;border-bottom:1px solid var(--line)}.section-head h3{margin:0 0 12px;font-size:13px}.contact-list{overflow:auto;flex:1}.contact{display:flex;gap:10px;align-items:center;padding:13px;border-bottom:1px solid #f3f0eb;cursor:pointer}.contact:hover,.contact.active{background:#f8f5f1}.avatar{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--sand);color:var(--dark);font-weight:750}.contact-copy{min-width:0;flex:1}.contact-copy b,.contact-copy small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.contact-copy b{font-size:12px}.contact-copy small{font-size:11px;color:var(--muted);margin-top:4px}.conversation-head{padding:13px 17px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.conversation-head b{display:block}.conversation-head small{color:var(--muted)}#messages{padding:18px;overflow:auto;flex:1;background:#f8f7f4}.bubble{max-width:78%;padding:11px 13px;border-radius:14px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;font-size:13px}.bubble.in{background:#fff;border:1px solid var(--line);margin-right:auto;border-bottom-left-radius:4px}.bubble.out{background:var(--green);margin-left:auto;border-bottom-right-radius:4px}.bubble small{display:block;color:#7b8277;font-size:10px;margin-top:6px}.composer{padding:12px;display:flex;gap:8px;align-items:center;border-top:1px solid var(--line)}.composer input[type=text]{flex:1;min-width:0;border:1px solid var(--line);border-radius:22px;padding:11px 14px;outline-color:var(--brown)}.iconbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 11px;color:var(--dark)}#fileInput{display:none}.client-panel{padding:16px;overflow:auto}.client-top{text-align:center;padding:8px 0 17px;border-bottom:1px solid var(--line)}.client-top .avatar{width:58px;height:58px;margin:0 auto 9px;font-size:18px}.client-top b{display:block}.client-block{padding:15px 0;border-bottom:1px solid var(--line)}.client-block h4{margin:0 0 10px;font-size:11px;color:var(--muted);letter-spacing:.1em}.client-block label{font-size:11px;color:var(--muted);display:block;margin:9px 0 5px}.client-block input,.client-block select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px}.note-item{background:#faf8f5;padding:9px;border-radius:9px;margin:7px 0;font-size:12px}.note-item small{display:block;color:var(--muted);margin-top:5px}.tag{display:inline-block;background:var(--sand);color:var(--dark);padding:4px 8px;border-radius:15px;margin:3px;font-size:10px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:13px}.toolbar .field{max-width:330px}.table-wrap{overflow:auto}.data-table{width:100%;border-collapse:collapse}.data-table th,.data-table td{text-align:left;padding:12px;border-bottom:1px solid var(--line);font-size:12px}.data-table th{color:var(--muted);font-weight:650;background:#fbfaf8}.actions{display:flex;gap:6px}.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.quick-card{padding:15px}.quick-card p{white-space:pre-wrap;color:#6f6a61;font-size:12px;line-height:1.5}.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.empty{padding:25px;text-align:center;color:var(--muted);font-size:13px}.notice{font-size:12px;color:var(--muted);padding:5px 2px;min-height:22px}.modal-backdrop{position:fixed;inset:0;background:#17130f66;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}.modal-backdrop.open{display:flex}.modal{width:min(500px,100%);padding:20px}.modal h3{margin:0 0 15px}.modal .field{margin:6px 0 12px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+@media(max-width:1180px){#app{grid-template-columns:190px 1fr}.inbox-grid{grid-template-columns:240px minmax(300px,1fr)}.client-panel{display:none}}@media(max-width:800px){#app{display:none!important;padding:8px;grid-template-columns:1fr}.rail{min-height:0;display:flex;flex-direction:row;overflow:auto;padding:8px}.brand{display:none}.nav{white-space:nowrap;padding:9px}.rail-bottom{margin:0}.stats{grid-template-columns:repeat(2,1fr)}.dashboard-grid,.settings-grid{grid-template-columns:1fr}.inbox-grid{height:auto;min-height:calc(100vh - 160px);grid-template-columns:110px minmax(0,1fr)}.contact{padding:9px 5px}.avatar{width:30px;height:30px}.contact-copy b{font-size:10px}.contact-copy small{font-size:9px}.section-head{padding:9px}.section-head h3{font-size:11px}.bubble{max-width:92%}.quick-grid{grid-template-columns:1fr}}
+</style></head><body>
+<section id="login" class="card"><h1>KAYEN</h1><p class="muted">Espace professionnel · WhatsApp Inbox</p><form id="loginForm"><input class="field" id="password" type="password" placeholder="Mot de passe" required><button class="primary" type="submit">Se connecter</button></form><div id="error"></div></section>
 <section id="app">
-<header>
-<div><h2>KAYEN</h2><div class="brand-sub">Customer conversations</div></div>
-<button id="logout">Déconnexion</button>
-</header>
-<div class="layout">
-<aside class="sidebar">
-<div class="side-head"><div class="side-head-top"><div class="side-title">MESSAGERIE</div><span class="count" id="contactCount">0</span></div><div class="search-wrap"><input id="contactSearch" placeholder="Rechercher un client..."></div></div>
-<div class="filter-row"><button class="filter-chip active" type="button">Toutes</button><button class="filter-chip" type="button">Non lues</button></div>
-<div id="contacts" class="contact-list"><div class="empty">Chargement...</div></div>
-</aside>
-<main class="chat">
-<div class="chat-title" id="chatTitle">Sélectionne une conversation</div>
-<div id="messages"><div class="empty">Tes messages apparaîtront ici.</div></div>
-<div id="notice">Messagerie connectée à WhatsApp Cloud API</div>
-<div id="fileName"></div>
-<form class="composer" id="sendForm">
-<button class="attach-btn" id="attachButton" type="button" title="Joindre une photo ou un document" disabled>＋</button>
-<input id="fileInput" type="file" accept="image/*,video/mp4,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv">
-<input id="messageInput" placeholder="Écrire un message ou ajouter une légende..." autocomplete="off" disabled>
-<button class="primary" id="sendButton" disabled>Envoyer</button>
-</form>
-</main>
-<aside class="profile"><h3>FICHE CLIENT</h3><div class="profile-card"><div class="profile-avatar" id="profileAvatar">K</div><strong id="profileName">Aucun client</strong><small id="profilePhone">Sélectionne une conversation</small></div><div class="profile-section"><div class="profile-label">Statut</div><div class="profile-value">Client WhatsApp</div></div><div class="profile-section"><div class="profile-label">Canal</div><div class="profile-value">WhatsApp Business</div></div><div class="profile-section"><div class="profile-label">Espace KAYEN</div><div class="profile-value">Historique des échanges</div></div></aside>
-</div>
-</section>
-
+<aside class="rail card"><div class="brand"><b>KAYEN</b><span>BUSINESS MESSAGING</span></div>
+<button class="nav active" data-view="dashboard"><span class="ico">▦</span>Vue générale</button><button class="nav" data-view="inbox"><span class="ico">☏</span>Messagerie</button><button class="nav" data-view="contacts"><span class="ico">♙</span>Contacts</button><button class="nav" data-view="replies"><span class="ico">⚡</span>Réponses rapides</button><button class="nav" data-view="automation"><span class="ico">✧</span>Automatisations</button><button class="nav" data-view="labels"><span class="ico">◇</span>Étiquettes</button><div class="rail-bottom"><button class="nav" data-view="settings"><span class="ico">⚙</span>Paramètres</button><button class="nav" id="logout"><span class="ico">↪</span>Déconnexion</button></div></aside>
+<main class="main"><header class="topbar card"><div><h1 id="pageTitle">Vue générale</h1><p id="pageSubtitle">Suivez votre activité commerciale en un seul endroit.</p></div><div class="top-actions"><span class="pill">● Connecté à WhatsApp</span><button class="primary" id="newContactTop">＋ Nouveau contact</button></div></header>
+<section class="view active" id="view-dashboard"><div class="stats"><div class="stat card"><span class="symbol">♙</span><small>Contacts enregistrés</small><strong id="statContacts">0</strong></div><div class="stat card"><span class="symbol">☏</span><small>Conversations</small><strong id="statConversations">0</strong></div><div class="stat card"><span class="symbol">↙</span><small>Messages reçus</small><strong id="statInbound">0</strong></div><div class="stat card"><span class="symbol">↗</span><small>Messages envoyés</small><strong id="statOutbound">0</strong></div></div><div class="dashboard-grid"><div class="panel card"><h3>Activité des messages</h3><div id="activityBars"></div></div><div class="panel card"><h3>Accès rapide</h3><p class="muted small">Gérez vos clients et vos échanges depuis les différents espaces KAYEN.</p><button class="secondary" data-go="inbox">Ouvrir la messagerie →</button><p><button class="secondary" data-go="contacts">Gérer les contacts →</button></p><p><button class="secondary" data-go="replies">Configurer les réponses rapides →</button></p></div></div></section>
+<section class="view" id="view-inbox"><div class="inbox-grid"><aside class="inbox-list card"><div class="section-head"><h3>CONVERSATIONS <span class="pill" id="contactCount">0</span></h3><input class="field" id="contactSearch" placeholder="Rechercher un client..."></div><div class="contact-list" id="conversationList"><div class="empty">Chargement...</div></div></aside><section class="conversation card"><div class="conversation-head" id="chatTitle"><div class="avatar">K</div><div><b>Choisir une conversation</b><small>Vos échanges WhatsApp</small></div></div><div id="messages"><div class="empty">Sélectionnez un client pour afficher les messages.</div></div><div class="composer"><button class="iconbtn" id="attachButton" title="Joindre un fichier" disabled>＋</button><input id="fileInput" type="file" accept="image/jpeg,image/png,video/mp4,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"><input id="messageInput" type="text" placeholder="Écrire un message..." disabled><button class="primary" id="sendButton" disabled>Envoyer</button></div><div class="notice" id="notice">Les messages sont synchronisés avec WhatsApp Cloud API.</div></section><aside class="client-panel card"><div class="client-top"><div class="avatar" id="profileAvatar">K</div><b id="profileName">Fiche client</b><small class="muted" id="profilePhone">Sélectionnez un contact</small></div><div class="client-block"><h4>INFORMATIONS CLIENT</h4><label>Nom</label><input id="detailName" placeholder="Nom du client"><label>Email</label><input id="detailEmail" placeholder="email@exemple.com"><label>Entreprise</label><input id="detailCompany" placeholder="Entreprise"><label>Adresse</label><input id="detailAddress" placeholder="Adresse"><label>Statut</label><select id="detailStatus"><option>Nouveau</option><option>À suivre</option><option>Client</option><option>Important</option><option>Fermé</option></select><button class="primary" style="width:100%;margin-top:10px" id="saveDetails">Enregistrer</button><button class="secondary" style="width:100%;margin-top:7px" id="favoriteButton">☆ Ajouter aux favoris</button></div><div class="client-block"><h4>ÉTIQUETTES</h4><div id="contactTags"></div><select id="assignLabel"><option value="">Ajouter une étiquette...</option></select></div><div class="client-block"><h4>NOTES PRIVÉES</h4><textarea class="field" id="noteInput" placeholder="Ajouter une note interne..."></textarea><button class="secondary" id="addNote" style="width:100%;margin-top:7px">Ajouter la note</button><div id="notesList"></div></div></aside></div></section>
+<section class="view" id="view-contacts"><div class="toolbar"><input class="field" id="directorySearch" placeholder="Rechercher nom ou téléphone..."><button class="primary" id="newContact">＋ Ajouter un contact</button></div><div class="card table-wrap"><table class="data-table"><thead><tr><th>Nom</th><th>Téléphone</th><th>Email</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="directoryBody"></tbody></table></div></section>
+<section class="view" id="view-replies"><div class="toolbar"><p class="muted">Enregistrez les textes que vous utilisez souvent pour les insérer rapidement dans vos conversations.</p><button class="primary" id="newReply">＋ Nouvelle réponse</button></div><div class="quick-grid" id="replyList"></div></section>
+<section class="view" id="view-automation"><div class="settings-grid"><div class="panel card"><h3>Message de bienvenue</h3><p class="muted small">Envoyé automatiquement à un client qui vous écrit pour la première fois. Respecte les règles de la fenêtre de service WhatsApp.</p><textarea class="field" id="welcomeText" placeholder="Bonjour et bienvenue chez KAYEN ! Comment pouvons-nous vous aider ?"></textarea><label class="small"><input type="checkbox" id="welcomeEnabled"> Activer le message de bienvenue</label></div><div class="panel card"><h3>Message d'absence</h3><p class="muted small">Réponse automatique lorsque vous êtes absent. Le message est envoyé aux nouveaux messages entrants pendant l'activation.</p><textarea class="field" id="awayText" placeholder="Merci pour votre message. Nous vous répondrons dès que possible."></textarea><label class="small"><input type="checkbox" id="awayEnabled"> Activer le message d'absence</label></div></div><div style="margin-top:12px"><button class="primary" id="saveAutomation">Enregistrer les automatisations</button></div><p class="notice" id="automationNotice">Les messages automatiques ne peuvent être envoyés que si les règles et fenêtres de messagerie WhatsApp le permettent.</p></section>
+<section class="view" id="view-labels"><div class="toolbar"><p class="muted">Classez les contacts avec des étiquettes commerciales.</p><button class="primary" id="newLabel">＋ Créer une étiquette</button></div><div class="card panel" id="labelList"></div></section>
+<section class="view" id="view-settings"><div class="settings-grid"><div class="panel card"><h3>Compte et connexion</h3><p class="muted small">Votre espace utilise les variables Cloudflare existantes. Aucun jeton n'est affiché dans cette interface.</p><p><span class="pill">Authentification active</span></p><p class="small muted">WhatsApp Cloud API · D1 Database</p></div><div class="panel card"><h3>Conseils de sécurité</h3><p class="muted small">Ne partagez jamais APP_PASSWORD ni WHATSAPP_TOKEN. En cas de fuite d'un jeton, régénérez-le dans Meta puis mettez à jour le secret Cloudflare correspondant.</p></div></div></section>
+</main></section>
+<div class="modal-backdrop" id="modal"><div class="modal card"><h3 id="modalTitle">Ajouter</h3><div id="modalBody"></div><div class="modal-actions"><button class="secondary" id="modalCancel">Annuler</button><button class="primary" id="modalSave">Enregistrer</button></div></div></div>
 <script>
-const $ = (id) => document.getElementById(id);
-let selectedPhone = null;
-let refreshTimer = null;
-
-function escapeHtml(value) {
- return String(value ?? "").replace(/[&<>"']/g, c => ({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
-}
-
-async function api(url, options = {}) {
- const headers = { ...(options.headers || {}) };
- if (!(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
- const response = await fetch(url, { ...options, headers });
- const data = await response.json().catch(() => ({}));
- if (!response.ok) throw new Error(data.error || "Une erreur est survenue.");
- return data;
-}
-
-function showApp() {
- $("login").style.display = "none";
- $("app").style.display = "grid";
- loadContacts();
- if (refreshTimer) clearInterval(refreshTimer);
- refreshTimer = setInterval(() => {
-  loadContacts();
-  if (selectedPhone) loadMessages(selectedPhone);
- }, 8000);
-}
-
-async function checkLogin() {
- try {
-  await api("/api/me");
-  showApp();
- } catch {
-  $("login").style.display = "block";
-  $("app").style.display = "none";
- }
-}
-
-$("loginForm").addEventListener("submit", async (event) => {
- event.preventDefault();
- $("error").textContent = "";
- try {
-  await api("/api/login", {
-   method:"POST",
-   body:JSON.stringify({password:$("password").value})
-  });
-  $("password").value = "";
-  showApp();
- } catch (error) {
-  $("error").textContent = error.message;
- }
-});
-
-$("contactSearch")?.addEventListener("input", () => loadContacts());
-
-$("logout").addEventListener("click", async () => {
- try { await api("/api/logout", {method:"POST"}); } catch {}
- if (refreshTimer) clearInterval(refreshTimer);
- selectedPhone = null;
- $("app").style.display = "none";
- $("login").style.display = "block";
-});
-
-async function loadContacts() {
- try {
-  const data = await api("/api/contacts");
-  const contacts = data.contacts || [];
-  $("contactCount").textContent = String(contacts.length);
-  const search = ($("contactSearch")?.value || "").toLowerCase();
-  const visibleContacts = contacts.filter(c => String(c.name || "").toLowerCase().includes(search) || String(c.phone || "").includes(search));
-  $("contacts").innerHTML = visibleContacts.length
-   ? contacts.map(contact => \`
-    <div class="contact \${selectedPhone === contact.phone ? "active" : ""}"
-      data-phone="\${escapeHtml(contact.phone)}">
-      <strong>\${escapeHtml(contact.name || contact.phone)}</strong>
-      <small>\${escapeHtml(contact.last_message || "Aucun message")}</small>
-    </div>\`).join("")
-   : '<div class="empty">Aucune conversation pour le moment.</div>';
-
-  document.querySelectorAll(".contact").forEach(item => {
-   item.addEventListener("click", () => selectContact(item.dataset.phone));
-  });
- } catch (error) {
-  $("notice").textContent = error.message;
- }
-}
-
-async function selectContact(phone) {
- selectedPhone = phone;
- $("chatTitle").innerHTML = \`<div class="avatar">\${escapeHtml(phone.slice(-1))}</div><div><div>\${escapeHtml(phone)}</div><div class="title-meta">Conversation WhatsApp</div></div>\`;
- $("profileName").textContent = phone;
- $("profilePhone").textContent = "+" + phone;
- $("profileAvatar").textContent = phone.slice(-1);
- $("messageInput").disabled = false;
- $("sendButton").disabled = false;
- $("attachButton").disabled = false;
- await loadContacts();
- await loadMessages(phone);
-}
-
-async function loadMessages(phone) {
- try {
-  const data = await api("/api/messages?phone=" + encodeURIComponent(phone));
-  const messages = data.messages || [];
-  $("messages").innerHTML = messages.length
-   ? messages.map(message => \`
-    <div class="bubble \${message.direction === "outbound" ? "outbound" : "inbound"}">
-     \${escapeHtml(message.message_text || "[" + message.message_type + "]")}
-     <small>\${escapeHtml(message.created_at || "")} · \${escapeHtml(message.status || "")}</small>
-    </div>\`).join("")
-   : '<div class="empty">Aucun message dans cette conversation.</div>';
-  $("messages").scrollTop = $("messages").scrollHeight;
- } catch (error) {
-  $("notice").textContent = error.message;
- }
-}
-
-$("attachButton").addEventListener("click", () => $("fileInput").click());
-$("fileInput").addEventListener("change", () => {
- const file = $("fileInput").files?.[0];
- $("fileName").textContent = file ? "Fichier prêt : " + file.name : "";
-});
-
-$("sendForm").addEventListener("submit", async (event) => {
- event.preventDefault();
- if (!selectedPhone) return;
- const message = $("messageInput").value.trim();
- const file = $("fileInput").files?.[0];
- if (!message && !file) return;
- $("sendButton").disabled = true;
- $("attachButton").disabled = true;
- try {
-  if (file) {
-   const form = new FormData();
-   form.append("to", selectedPhone);
-   form.append("caption", message);
-   form.append("file", file);
-   await api("/api/send-media", {method:"POST", body:form});
-   $("fileInput").value = "";
-   $("fileName").textContent = "";
-  } else {
-   await api("/api/send", {
-    method:"POST",
-    body:JSON.stringify({to:selectedPhone,message})
-   });
-  }
-  $("messageInput").value = "";
-  await loadMessages(selectedPhone);
-  await loadContacts();
-  $("notice").textContent = file ? "Fichier envoyé sur WhatsApp." : "Message envoyé.";
- } catch (error) {
-  $("notice").textContent = error.message;
- } finally {
-  $("sendButton").disabled = false;
-  $("attachButton").disabled = !selectedPhone;
- }
-});
-
+const $=id=>document.getElementById(id);let selectedPhone=null,contacts=[],labels=[],replies=[],refreshTimer=null,modalAction=null;
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function api(url,opt={}){const h={...(opt.headers||{})};if(!(opt.body instanceof FormData))h['Content-Type']='application/json';const r=await fetch(url,{...opt,headers:h});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Une erreur est survenue.');return d;}
+function notify(t){$('notice').textContent=t;}
+function go(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.nav[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===view));const titles={dashboard:['Vue générale','Suivez votre activité commerciale en un seul endroit.'],inbox:['Messagerie','Gérez vos conversations WhatsApp.'],contacts:['Contacts','Votre carnet de clients KAYEN.'],replies:['Réponses rapides','Gagnez du temps avec vos messages favoris.'],automation:['Automatisations','Configurez vos messages automatiques.'],labels:['Étiquettes','Organisez votre clientèle.'],settings:['Paramètres','Configuration de votre espace.']};$('pageTitle').textContent=titles[view][0];$('pageSubtitle').textContent=titles[view][1];if(view==='contacts')loadDirectory();if(view==='replies')loadReplies();if(view==='labels')loadLabels();if(view==='automation')loadAutomation();}
+document.querySelectorAll('.nav[data-view]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.view)));document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+function showApp(){$('login').style.display='none';$('app').style.display='grid';go('dashboard');refreshAll();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{refreshAll();if(selectedPhone)loadMessages(selectedPhone);},10000);}
+async function checkLogin(){try{await api('/api/me');showApp();}catch{$('login').style.display='block';$('app').style.display='none';}}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('error').textContent='';try{await api('/api/login',{method:'POST',body:JSON.stringify({password:$('password').value})});$('password').value='';showApp();}catch(x){$('error').textContent=x.message;}});
+$('logout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST'});}catch{}if(refreshTimer)clearInterval(refreshTimer);selectedPhone=null;$('app').style.display='none';$('login').style.display='block';});
+async function refreshAll(){await Promise.all([loadContacts(),loadDashboard(),loadLabels(),loadReplies()]);}
+async function loadContacts(){try{const d=await api('/api/contacts');contacts=d.contacts||[];$('contactCount').textContent=contacts.length;renderConversationList();}catch(e){notify(e.message);}}
+function renderConversationList(){const q=($('contactSearch').value||'').toLowerCase();const list=contacts.filter(c=>(c.name||'').toLowerCase().includes(q)||String(c.phone).includes(q));$('conversationList').innerHTML=list.length?list.map(c=>\`<div class="contact \${selectedPhone===c.phone?'active':''}" data-phone="\${esc(c.phone)}"><div class="avatar">\${esc((c.name||c.phone).slice(0,1).toUpperCase())}</div><div class="contact-copy"><b>\${esc(c.name||c.phone)}</b><small>\${esc(c.last_message||c.phone)}</small></div></div>\`).join(''):'<div class="empty">Aucune conversation trouvée.</div>';document.querySelectorAll('#conversationList .contact').forEach(el=>el.addEventListener('click',()=>selectContact(el.dataset.phone)));}
+$('contactSearch').addEventListener('input',renderConversationList);
+async function selectContact(phone){selectedPhone=phone;const c=contacts.find(x=>x.phone===phone)||{phone};$('chatTitle').innerHTML=\`<div class="avatar">\${esc((c.name||phone).slice(0,1).toUpperCase())}</div><div><b>\${esc(c.name||phone)}</b><small>\${esc(phone)}</small></div>\`;$('messageInput').disabled=false;$('sendButton').disabled=false;$('attachButton').disabled=false;$('profileName').textContent=c.name||phone;$('profilePhone').textContent=phone;$('profileAvatar').textContent=(c.name||phone).slice(0,1).toUpperCase();$('detailName').value=c.name||'';$('detailEmail').value=c.email||'';$('detailCompany').value=c.company||'';$('detailAddress').value=c.address||'';$('detailStatus').value=c.status||'Nouveau';$('favoriteButton').textContent=c.favorite?'★ Retirer des favoris':'☆ Ajouter aux favoris';await Promise.all([loadMessages(phone),loadNotes(phone),loadContactLabels(phone)]);renderConversationList();}
+async function loadMessages(phone){try{const d=await api('/api/messages?phone='+encodeURIComponent(phone));const arr=d.messages||[];$('messages').innerHTML=arr.length?arr.map(m=>\`<div class="bubble \${m.direction==='outbound'?'out':'in'}">\${esc(m.message_text||'['+m.message_type+']')}<small>\${esc(m.created_at||'')} · \${esc(m.status||'')}</small></div>\`).join(''):'<div class="empty">Aucun message pour ce contact.</div>';$('messages').scrollTop=$('messages').scrollHeight;}catch(e){notify(e.message);}}
+$('sendButton').addEventListener('click',sendMessage);$('messageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});async function sendMessage(){if(!selectedPhone)return;const message=$('messageInput').value.trim(),file=$('fileInput').files[0];if(!message&&!file)return;$('sendButton').disabled=true;try{if(file){const f=new FormData();f.append('to',selectedPhone);f.append('caption',message);f.append('file',file);await api('/api/send-media',{method:'POST',body:f});$('fileInput').value='';}else await api('/api/send',{method:'POST',body:JSON.stringify({to:selectedPhone,message})});$('messageInput').value='';notify('Message envoyé.');await loadMessages(selectedPhone);await loadContacts();}catch(e){notify(e.message);}finally{$('sendButton').disabled=false;}}
+$('attachButton').addEventListener('click',()=>$('fileInput').click());$('fileInput').addEventListener('change',()=>notify($('fileInput').files[0]?'Fichier prêt : '+$('fileInput').files[0].name:'Aucun fichier sélectionné.'));
+$('saveDetails').addEventListener('click',async()=>{if(!selectedPhone)return;try{await api('/api/contacts/'+encodeURIComponent(selectedPhone),{method:'PUT',body:JSON.stringify({name:$('detailName').value,email:$('detailEmail').value,company:$('detailCompany').value,address:$('detailAddress').value,status:$('detailStatus').value})});notify('Fiche client enregistrée.');await loadContacts();$('profileName').textContent=$('detailName').value||selectedPhone;}catch(e){notify(e.message);}});
+$('favoriteButton').addEventListener('click',async()=>{if(!selectedPhone)return;const c=contacts.find(x=>x.phone===selectedPhone);try{await api('/api/contacts/'+encodeURIComponent(selectedPhone),{method:'PUT',body:JSON.stringify({favorite:c?.favorite?0:1})});await loadContacts();await selectContact(selectedPhone);}catch(e){notify(e.message);}});
+$('addNote').addEventListener('click',async()=>{if(!selectedPhone||!$('noteInput').value.trim())return;try{await api('/api/notes',{method:'POST',body:JSON.stringify({phone:selectedPhone,note:$('noteInput').value.trim()})});$('noteInput').value='';loadNotes(selectedPhone);}catch(e){notify(e.message);}});
+async function loadNotes(phone){const d=await api('/api/notes?phone='+encodeURIComponent(phone));$('notesList').innerHTML=(d.notes||[]).map(n=>\`<div class="note-item">\${esc(n.note)}<small>\${esc(n.created_at||'')}</small></div>\`).join('')||'<p class="muted small">Aucune note.</p>';}
+async function loadContactLabels(phone){const d=await api('/api/contact-labels?phone='+encodeURIComponent(phone));$('contactTags').innerHTML=(d.labels||[]).map(l=>\`<span class="tag">\${esc(l.name)} <button data-remove-label="\${l.id}" title="Retirer">×</button></span>\`).join('')||'<span class="muted small">Aucune étiquette</span>';$('assignLabel').innerHTML='<option value="">Ajouter une étiquette...</option>'+labels.map(l=>\`<option value="\${l.id}">\${esc(l.name)}</option>\`).join('');document.querySelectorAll('[data-remove-label]').forEach(b=>b.addEventListener('click',async()=>{await api('/api/contact-labels',{method:'DELETE',body:JSON.stringify({phone,label_id:Number(b.dataset.removeLabel)})});loadContactLabels(phone);}));}
+$('assignLabel').addEventListener('change',async()=>{const id=Number($('assignLabel').value);if(!id||!selectedPhone)return;try{await api('/api/contact-labels',{method:'POST',body:JSON.stringify({phone:selectedPhone,label_id:id})});loadContactLabels(selectedPhone);}catch(e){notify(e.message);}});
+async function loadDashboard(){try{const d=await api('/api/dashboard');$('statContacts').textContent=d.contacts;$('statConversations').textContent=d.conversations;$('statInbound').textContent=d.inbound;$('statOutbound').textContent=d.outbound;const max=Math.max(d.inbound,d.outbound,1);$('activityBars').innerHTML=[['Messages reçus',d.inbound],['Messages envoyés',d.outbound]].map(x=>\`<div class="barrow"><span>\${x[0]}</span><div class="bar"><i style="width:\${Math.round(x[1]/max*100)}%"></i></div><b>\${x[1]}</b></div>\`).join('');}catch(e){}}
+async function loadDirectory(){try{const d=await api('/api/contacts');contacts=d.contacts||[];renderDirectory();}catch(e){}}
+function renderDirectory(){const q=($('directorySearch').value||'').toLowerCase();const rows=contacts.filter(c=>(c.name||'').toLowerCase().includes(q)||c.phone.includes(q));$('directoryBody').innerHTML=rows.map(c=>\`<tr><td><b>\${esc(c.name||'—')}</b></td><td>\${esc(c.phone)}</td><td>\${esc(c.email||'—')}</td><td><span class="pill">\${esc(c.status||'Nouveau')}</span></td><td><div class="actions"><button class="secondary" data-open="\${esc(c.phone)}">Ouvrir</button><button class="secondary danger" data-delete="\${esc(c.phone)}">Supprimer</button></div></td></tr>\`).join('')||'<tr><td colspan="5" class="empty">Aucun contact.</td></tr>';document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',async()=>{go('inbox');await loadContacts();selectContact(b.dataset.open);}));document.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Supprimer ce contact et ses données associées ?'))return;await api('/api/contacts/'+encodeURIComponent(b.dataset.delete),{method:'DELETE'});loadDirectory();loadContacts();}));}
+$('directorySearch').addEventListener('input',renderDirectory);
+function openModal(title,fields,action){$('modalTitle').textContent=title;$('modalBody').innerHTML=fields;$('modal').classList.add('open');modalAction=action;}$('modalCancel').addEventListener('click',()=>$('modal').classList.remove('open'));$('modalSave').addEventListener('click',async()=>{try{await modalAction();$('modal').classList.remove('open');}catch(e){alert(e.message);}});
+function newContact(){openModal('Ajouter un contact',\`<label class="small">Nom du client</label><input class="field" id="mName" placeholder="Nom et prénom"><label class="small">Téléphone avec indicatif pays</label><input class="field" id="mPhone" placeholder="2126XXXXXXXX"><label class="small">Email (facultatif)</label><input class="field" id="mEmail" placeholder="email@exemple.com">\`,async()=>{await api('/api/contacts',{method:'POST',body:JSON.stringify({name:$('mName').value,phone:$('mPhone').value,email:$('mEmail').value})});await loadContacts();await loadDirectory();});}
+$('newContact').addEventListener('click',newContact);$('newContactTop').addEventListener('click',newContact);
+async function loadReplies(){try{const d=await api('/api/quick-replies');replies=d.replies||[];$('replyList').innerHTML=replies.map(r=>\`<div class="quick-card card"><b>\${esc(r.title)}</b><p>\${esc(r.body)}</p><div class="actions"><button class="secondary" data-use-reply="\${r.id}">Utiliser</button><button class="secondary danger" data-del-reply="\${r.id}">Supprimer</button></div></div>\`).join('')||'<div class="empty">Aucune réponse rapide créée.</div>';document.querySelectorAll('[data-use-reply]').forEach(b=>b.addEventListener('click',()=>{if(!selectedPhone){go('inbox');alert('Sélectionnez d’abord une conversation.');return;}const r=replies.find(x=>x.id===Number(b.dataset.useReply));$('messageInput').value=r?.body||'';go('inbox');$('messageInput').focus();}));document.querySelectorAll('[data-del-reply]').forEach(b=>b.addEventListener('click',async()=>{await api('/api/quick-replies/'+b.dataset.delReply,{method:'DELETE'});loadReplies();}));}catch(e){}}
+$('newReply').addEventListener('click',()=>openModal('Nouvelle réponse rapide',\`<label class="small">Titre</label><input class="field" id="rTitle" placeholder="Ex. Accueil client"><label class="small">Message</label><textarea class="field" id="rBody" placeholder="Votre texte..."></textarea>\`,async()=>{await api('/api/quick-replies',{method:'POST',body:JSON.stringify({title:$('rTitle').value,body:$('rBody').value})});loadReplies();}));
+async function loadLabels(){try{const d=await api('/api/labels');labels=d.labels||[];$('labelList').innerHTML=labels.map(l=>\`<div style="display:flex;align-items:center;justify-content:space-between;padding:10px;border-bottom:1px solid var(--line)"><span><span class="tag">\${esc(l.name)}</span></span><button class="secondary danger" data-del-label="\${l.id}">Supprimer</button></div>\`).join('')||'<p class="muted small">Aucune étiquette créée.</p>';if(selectedPhone)loadContactLabels(selectedPhone);document.querySelectorAll('[data-del-label]').forEach(b=>b.addEventListener('click',async()=>{await api('/api/labels/'+b.dataset.delLabel,{method:'DELETE'});loadLabels();}));}catch(e){}}
+$('newLabel').addEventListener('click',()=>openModal('Créer une étiquette',\`<label class="small">Nom de l’étiquette</label><input class="field" id="lName" placeholder="Ex. VIP, À rappeler, Commande"><label class="small">Couleur</label><input class="field" id="lColor" type="color" value="#8d6c50">\`,async()=>{await api('/api/labels',{method:'POST',body:JSON.stringify({name:$('lName').value,color:$('lColor').value})});loadLabels();}));
+async function loadAutomation(){const d=await api('/api/settings');$('welcomeText').value=d.welcome_text||'';$('awayText').value=d.away_text||'';$('welcomeEnabled').checked=d.welcome_enabled==='1';$('awayEnabled').checked=d.away_enabled==='1';}
+$('saveAutomation').addEventListener('click',async()=>{try{await api('/api/settings',{method:'PUT',body:JSON.stringify({welcome_text:$('welcomeText').value,welcome_enabled:$('welcomeEnabled').checked?'1':'0',away_text:$('awayText').value,away_enabled:$('awayEnabled').checked?'1':'0'})});$('automationNotice').textContent='Paramètres enregistrés.';}catch(e){$('automationNotice').textContent=e.message;}});
 checkLogin();
-</script>
-</body>
-</html>`;
+</script></body></html>`;
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    const path = url.pathname;
-    const method = request.method;
-
-    if (path === "/" && method === "GET") {
-      return html(PAGE);
+    const url = new URL(request.url), path = url.pathname, method = request.method;
+    if (path === "/" && method === "GET") return html(PAGE);
+    if (path === "/webhook" && method === "GET") {
+      const mode=url.searchParams.get("hub.mode"), token=url.searchParams.get("hub.verify_token"), challenge=url.searchParams.get("hub.challenge");
+      return mode==="subscribe" && env.KAYEN_VERIFY_TOKEN && token===env.KAYEN_VERIFY_TOKEN && challenge!==null
+        ? new Response(challenge,{status:200,headers:{"Content-Type":"text/plain","Cache-Control":"no-store"}})
+        : new Response("Forbidden",{status:403});
     }
-
-   if (path === "/webhook" && method === "GET") {
-  const mode = url.searchParams.get("hub.mode");
-  const token = url.searchParams.get("hub.verify_token");
-  const challenge = url.searchParams.get("hub.challenge");
-
-  if (
-    mode === "subscribe" &&
-    env.KAYEN_VERIFY_TOKEN &&
-    token === env.KAYEN_VERIFY_TOKEN &&
-    challenge !== null
-  ) {
-    return new Response(challenge, {
-      status: 200,
-      headers: {
-        "Content-Type": "text/plain",
-        "Cache-Control": "no-store"
-      }
-    });
-  }
-
-  return new Response("Forbidden", { status: 403 });
-}
     if (path === "/webhook" && method === "POST") {
-      if (!env.DB) return json({ error: "D1 database is not connected." }, 500);
-
-      let payload;
+      if (!env.DB) return json({error:"D1 database is not connected."},500);
+      let payload; try { payload=await request.json(); } catch { return json({error:"Invalid JSON body."},400); }
       try {
-        payload = await request.json();
-      } catch {
-        return json({ error: "Invalid JSON body." }, 400);
-      }
-
-      try {
-        const entries = payload.entry || [];
-
-        for (const entry of entries) {
-          for (const change of entry.changes || []) {
-            const value = change.value || [];
-
-            for (const contact of value.contacts || []) {
-              const phone = contact.wa_id;
-              const name = contact.profile?.name || null;
-              if (phone) {
-                await env.DB.prepare(
-                  `INSERT INTO contacts (phone, name)
-                   VALUES (?, ?)
-                   ON CONFLICT(phone) DO UPDATE SET
-                   name = COALESCE(excluded.name, contacts.name)`
-                ).bind(phone, name).run();
-              }
-            }
-
-            for (const message of value.messages || []) {
-              const phone = message.from;
-              if (!phone) continue;
-
-              const type = message.type || "unknown";
-              const messageText =
-                type === "text"
-                  ? message.text?.body || ""
-                  : "[" + type + "]";
-
-              await env.DB.prepare(
-                `INSERT OR IGNORE INTO contacts (phone)
-                 VALUES (?)`
-              ).bind(phone).run();
-
-              await env.DB.prepare(
-                `INSERT OR IGNORE INTO messages
-                 (whatsapp_message_id, contact_phone, direction,
-                  message_type, message_text, status)
-                 VALUES (?, ?, 'inbound', ?, ?, 'received')`
-              ).bind(
-                message.id || null,
-                phone,
-                type,
-                messageText
-              ).run();
-            }
-
-            for (const status of value.statuses || []) {
-              if (status.id && status.status) {
-                await env.DB.prepare(
-                  `UPDATE messages SET status = ?
-                   WHERE whatsapp_message_id = ?`
-                ).bind(status.status, status.id).run();
-              }
+        await ensureExtras(env.DB);
+        for (const entry of payload.entry||[]) for (const change of entry.changes||[]) {
+          const value=change.value||{};
+          for (const c of value.contacts||[]) if(c.wa_id) await env.DB.prepare(`INSERT INTO contacts(phone,name) VALUES(?,?) ON CONFLICT(phone) DO UPDATE SET name=COALESCE(excluded.name,contacts.name)`).bind(c.wa_id,c.profile?.name||null).run();
+          for (const m of value.messages||[]) {
+            const phone=m.from; if(!phone) continue;
+            const type=m.type||"unknown"; let text="["+type+"]";
+            if(type==="text") text=m.text?.body||""; else if(type==="button") text=m.button?.text||"[button]"; else if(type==="interactive") text=m.interactive?.button_reply?.title||m.interactive?.list_reply?.title||"[interactive]";
+            await env.DB.prepare(`INSERT OR IGNORE INTO contacts(phone) VALUES(?)`).bind(phone).run();
+            await env.DB.prepare(`INSERT OR IGNORE INTO messages(whatsapp_message_id,contact_phone,direction,message_type,message_text,status) VALUES(?,?,'inbound',?,?, 'received')`).bind(m.id||null,phone,type,text).run();
+            const settings=await env.DB.prepare(`SELECT setting_key,setting_value FROM inbox_settings WHERE setting_key IN ('welcome_text','welcome_enabled','away_text','away_enabled')`).all();
+            const s=Object.fromEntries((settings.results||[]).map(x=>[x.setting_key,x.setting_value]));
+            const count=await env.DB.prepare(`SELECT COUNT(*) AS n FROM messages WHERE contact_phone=? AND direction='inbound'`).bind(phone).first();
+            const auto=(s.away_enabled==='1'&&s.away_text)?s.away_text:((s.welcome_enabled==='1'&&Number(count?.n||0)===1)?s.welcome_text:'');
+            if(auto && env.WHATSAPP_TOKEN && env.PHONE_NUMBER_ID){
+              const sent=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/messages`,{method:'POST',headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`,"Content-Type":"application/json"},body:JSON.stringify({messaging_product:"whatsapp",to:phone,type:"text",text:{body:auto}})});
+              const sd=await sent.json(); if(sent.ok) await env.DB.prepare(`INSERT INTO messages(whatsapp_message_id,contact_phone,direction,message_type,message_text,status) VALUES(?,?,'outbound','text',?,'sent')`).bind(sd.messages?.[0]?.id||null,phone,auto).run();
             }
           }
+          for(const st of value.statuses||[]) if(st.id&&st.status) await env.DB.prepare(`UPDATE messages SET status=? WHERE whatsapp_message_id=?`).bind(st.status,st.id).run();
         }
-      } catch (error) {
-        console.error("Webhook database error:", error);
-        return json({ error: "Unable to save webhook event." }, 500);
-      }
-
-      return new Response("EVENT_RECEIVED", { status: 200 });
+      } catch(e){console.error("Webhook database error",e);return json({error:"Unable to save webhook event."},500);}
+      return new Response("EVENT_RECEIVED",{status:200});
     }
-
-    if (path === "/api/login" && method === "POST") {
-      if (!env.APP_PASSWORD) {
-        return json({ error: "APP_PASSWORD is not configured." }, 500);
-      }
-
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        return json({ error: "Invalid JSON body." }, 400);
-      }
-
-      if (body.password !== env.APP_PASSWORD) {
-        return json({ error: "Mot de passe incorrect." }, 401);
-      }
-
-      const expiry = Date.now() + 7 * 24 * 60 * 60 * 1000;
-      const signature = await signSession(expiry, env.APP_PASSWORD);
-      const cookie = `kayen_session=${expiry}.${signature}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800`;
-
-      return json(
-        { success: true },
-        200,
-        { "Set-Cookie": cookie }
-      );
+    if(path==="/api/login"&&method==="POST"){
+      if(!env.APP_PASSWORD)return json({error:"APP_PASSWORD is not configured."},500);
+      let body;try{body=await request.json();}catch{return json({error:"Invalid JSON body."},400);}
+      if(body.password!==env.APP_PASSWORD)return json({error:"Mot de passe incorrect."},401);
+      const expiry=Date.now()+7*24*60*60*1000, signature=await signSession(expiry,env.APP_PASSWORD);
+      return json({success:true},200,{"Set-Cookie":`kayen_session=${expiry}.${signature}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800`});
     }
-
-    if (path === "/api/logout" && method === "POST") {
-      return json(
-        { success: true },
-        200,
-        { "Set-Cookie": "kayen_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0" }
-      );
+    if(path==="/api/logout"&&method==="POST")return json({success:true},200,{"Set-Cookie":"kayen_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"});
+    if(!path.startsWith("/api/"))return json({error:"Not found."},404);
+    if(!(await isAuthenticated(request,env)))return json({error:"Accès non autorisé. Connecte-toi."},401);
+    if(!env.DB)return json({error:"D1 database is not connected."},500);
+    try{await ensureExtras(env.DB);}catch(e){console.error("D1 initialization",e);return json({error:"Impossible de préparer les tables complémentaires D1."},500);}
+    const bodyJson=async()=>{try{return await request.json();}catch{return null;}};
+    if(path==="/api/me"&&method==="GET")return json({authenticated:true});
+    if(path==="/api/dashboard"&&method==="GET"){
+      const [c,m]=await Promise.all([env.DB.prepare(`SELECT COUNT(*) n FROM contacts`).first(),env.DB.prepare(`SELECT direction,COUNT(*) n FROM messages GROUP BY direction`).all()]);
+      const counts=Object.fromEntries((m.results||[]).map(x=>[x.direction,Number(x.n)]));
+      const conv=await env.DB.prepare(`SELECT COUNT(DISTINCT contact_phone) n FROM messages`).first();
+      return json({contacts:Number(c?.n||0),conversations:Number(conv?.n||0),inbound:counts.inbound||0,outbound:counts.outbound||0});
     }
-
-    if (path.startsWith("/api/")) {
-      if (!(await isAuthenticated(request, env))) {
-        return json({ error: "Accès non autorisé. Connecte-toi." }, 401);
-      }
-
-      if (!env.DB) {
-        return json({ error: "D1 database is not connected." }, 500);
-      }
-
-      if (path === "/api/me" && method === "GET") {
-        return json({ authenticated: true });
-      }
-
-      if (path === "/api/contacts" && method === "GET") {
-        const result = await env.DB.prepare(
-          `SELECT c.phone, c.name,
-            (SELECT m.message_text FROM messages m
-             WHERE m.contact_phone = c.phone
-             ORDER BY m.id DESC LIMIT 1) AS last_message
-           FROM contacts c
-           ORDER BY c.created_at DESC`
-        ).all();
-
-        return json({ contacts: result.results || [] });
-      }
-
-      if (path === "/api/messages" && method === "GET") {
-        const phone = url.searchParams.get("phone");
-        if (!phone) return json({ error: "Phone is required." }, 400);
-
-        const result = await env.DB.prepare(
-          `SELECT id, whatsapp_message_id, contact_phone, direction,
-            message_type, message_text, status, created_at
-           FROM messages
-           WHERE contact_phone = ?
-           ORDER BY id ASC
-           LIMIT 500`
-        ).bind(phone).all();
-
-        return json({ messages: result.results || [] });
-      }
-
-      if (path === "/api/send-media" && method === "POST") {
-        if (!env.WHATSAPP_TOKEN || !env.PHONE_NUMBER_ID) {
-          return json({ error: "WhatsApp credentials are not configured." }, 500);
-        }
-        let form;
-        try { form = await request.formData(); }
-        catch { return json({ error: "Formulaire de fichier invalide." }, 400); }
-        const to = String(form.get("to") || "").replace(/\D/g, "");
-        const caption = String(form.get("caption") || "").trim();
-        const file = form.get("file");
-        if (!to || !file || typeof file.arrayBuffer !== "function") {
-          return json({ error: "Destinataire et fichier obligatoires." }, 400);
-        }
-        if (file.size > 16 * 1024 * 1024) {
-          return json({ error: "Fichier trop volumineux (maximum 16 Mo pour cet envoi)." }, 413);
-        }
-        const mime = file.type || "application/octet-stream";
-        const kind = mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "audio" : "document";
-        const allowed = kind === "image" ? ["image/jpeg","image/png"] : kind === "video" ? ["video/mp4"] : kind === "audio" ? ["audio/aac","audio/mp4","audio/mpeg","audio/amr","audio/ogg"] : ["application/pdf","text/plain","text/csv","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation"];
-        if (!allowed.includes(mime)) {
-          return json({ error: "Format non pris en charge. Utilise JPG, PNG, MP4, PDF ou un document Office courant." }, 415);
-        }
-        try {
-          const upload = new FormData();
-          upload.append("messaging_product", "whatsapp");
-          upload.append("file", file, file.name || "piece-jointe");
-          const uploadResponse = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/media`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}` },
-            body: upload
-          });
-          const uploadData = await uploadResponse.json();
-          if (!uploadResponse.ok || !uploadData.id) {
-            console.error("WhatsApp media upload error:", uploadData);
-            return json({ error: uploadData.error?.message || "Impossible de téléverser le fichier vers WhatsApp." }, uploadResponse.status || 502);
-          }
-          const mediaContent = { id: uploadData.id };
-          if (kind === "image" || kind === "video" || kind === "document") {
-            if (caption) mediaContent.caption = caption;
-            if (kind === "document") mediaContent.filename = file.name || "document";
-          }
-          const sendResponse = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/messages`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to, type: kind, [kind]: mediaContent })
-          });
-          const sendData = await sendResponse.json();
-          if (!sendResponse.ok) {
-            console.error("WhatsApp media send error:", sendData);
-            return json({ error: sendData.error?.message || "Échec de l'envoi du fichier WhatsApp." }, sendResponse.status);
-          }
-          const messageId = sendData.messages?.[0]?.id || null;
-          const label = caption ? `${file.name || kind} — ${caption}` : (file.name || `[${kind}]`);
-          await env.DB.prepare(`INSERT OR IGNORE INTO contacts (phone) VALUES (?)`).bind(to).run();
-          await env.DB.prepare(`INSERT INTO messages (whatsapp_message_id, contact_phone, direction, message_type, message_text, status) VALUES (?, ?, 'outbound', ?, ?, 'sent')`).bind(messageId, to, kind, label).run();
-          return json({ success: true, message_id: messageId, media_type: kind });
-        } catch (error) {
-          console.error("WhatsApp media error:", error);
-          return json({ error: "Impossible d'envoyer le fichier. Réessaie avec un JPG, PNG ou PDF." }, 502);
-        }
-      }
-
-      if (path === "/api/send" && method === "POST") {
-        if (!env.WHATSAPP_TOKEN || !env.PHONE_NUMBER_ID) {
-          return json({ error: "WhatsApp credentials are not configured." }, 500);
-        }
-
-        let body;
-        try {
-          body = await request.json();
-        } catch {
-          return json({ error: "Invalid JSON body." }, 400);
-        }
-
-        const to = typeof body.to === "string" ? body.to.replace(/\D/g, "") : "";
-        const message = typeof body.message === "string" ? body.message.trim() : "";
-
-        if (!to || !message) {
-          return json({ error: "Destinataire et message obligatoires." }, 400);
-        }
-
-        try {
-          const response = await fetch(
-            `https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/messages`,
-            {
-              method: "POST",
-              headers: {
-                Authorization: `Bearer ${env.WHATSAPP_TOKEN}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                messaging_product: "whatsapp",
-                recipient_type: "individual",
-                to,
-                type: "text",
-                text: { body: message },
-              }),
-            }
-          );
-
-          const responseData = await response.json();
-
-          if (!response.ok) {
-            console.error("WhatsApp API error:", responseData);
-            return json(
-              { error: responseData.error?.message || "Échec de l'envoi WhatsApp." },
-              response.status
-            );
-          }
-
-          const messageId = responseData.messages?.[0]?.id || null;
-
-          await env.DB.prepare(
-            `INSERT OR IGNORE INTO contacts (phone) VALUES (?)`
-          ).bind(to).run();
-
-          await env.DB.prepare(
-            `INSERT INTO messages
-             (whatsapp_message_id, contact_phone, direction,
-              message_type, message_text, status)
-             VALUES (?, ?, 'outbound', 'text', ?, 'sent')`
-          ).bind(messageId, to, message).run();
-
-          return json({ success: true, message_id: messageId });
-        } catch (error) {
-          console.error("WhatsApp send error:", error);
-          return json({ error: "Impossible de contacter WhatsApp." }, 502);
-        }
-      }
-
-      return json({ error: "API route not found." }, 404);
+    if(path==="/api/contacts"&&method==="GET"){
+      const r=await env.DB.prepare(`SELECT c.phone,c.name,c.created_at,(SELECT m.message_text FROM messages m WHERE m.contact_phone=c.phone ORDER BY m.id DESC LIMIT 1) last_message,d.email,d.company,d.address,d.status,d.favorite FROM contacts c LEFT JOIN contact_details d ON d.phone=c.phone ORDER BY COALESCE((SELECT MAX(m.id) FROM messages m WHERE m.contact_phone=c.phone),0) DESC,c.created_at DESC`).all();return json({contacts:r.results||[]});
     }
-
-    return json({ error: "Not found." }, 404);
-  },
+    if(path==="/api/contacts"&&method==="POST"){
+      const b=await bodyJson();if(!b)return json({error:"Invalid JSON."},400);const phone=String(b.phone||"").replace(/\D/g,"");const name=String(b.name||"").trim();if(phone.length<8||phone.length>16)return json({error:"Numéro invalide. Ajoutez l'indicatif pays."},400);
+      await env.DB.prepare(`INSERT INTO contacts(phone,name) VALUES(?,?) ON CONFLICT(phone) DO UPDATE SET name=COALESCE(excluded.name,contacts.name)`).bind(phone,name||null).run();await env.DB.prepare(`INSERT INTO contact_details(phone,email) VALUES(?,?) ON CONFLICT(phone) DO UPDATE SET email=excluded.email`).bind(phone,String(b.email||"").trim()||null).run();return json({success:true,phone});
+    }
+    const contactMatch=path.match(/^\/api\/contacts\/([^/]+)$/);
+    if(contactMatch){const phone=decodeURIComponent(contactMatch[1]).replace(/\D/g,"");if(method==="PUT"){
+      const b=await bodyJson();if(!b)return json({error:"Invalid JSON."},400);if(Object.prototype.hasOwnProperty.call(b,"name"))await env.DB.prepare(`UPDATE contacts SET name=? WHERE phone=?`).bind(String(b.name||"").trim()||null,phone).run();
+      const old=await env.DB.prepare(`SELECT email,company,address,status,favorite FROM contact_details WHERE phone=?`).bind(phone).first()||{};
+      const v={email:b.email??old.email??null,company:b.company??old.company??null,address:b.address??old.address??null,status:b.status??old.status??'Nouveau',favorite:b.favorite??old.favorite??0};
+      await env.DB.prepare(`INSERT INTO contact_details(phone,email,company,address,status,favorite,updated_at) VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(phone) DO UPDATE SET email=excluded.email,company=excluded.company,address=excluded.address,status=excluded.status,favorite=excluded.favorite,updated_at=CURRENT_TIMESTAMP`).bind(phone,v.email,v.company,v.address,v.status,Number(v.favorite)?1:0).run();return json({success:true});}
+      if(method==="DELETE"){await env.DB.batch([env.DB.prepare(`DELETE FROM messages WHERE contact_phone=?`).bind(phone),env.DB.prepare(`DELETE FROM contact_notes WHERE contact_phone=?`).bind(phone),env.DB.prepare(`DELETE FROM contact_labels WHERE contact_phone=?`).bind(phone),env.DB.prepare(`DELETE FROM contact_details WHERE phone=?`).bind(phone),env.DB.prepare(`DELETE FROM contacts WHERE phone=?`).bind(phone)]);return json({success:true});}}
+    if(path==="/api/messages"&&method==="GET"){const phone=url.searchParams.get("phone");if(!phone)return json({error:"Phone is required."},400);const r=await env.DB.prepare(`SELECT id,whatsapp_message_id,contact_phone,direction,message_type,message_text,status,created_at FROM messages WHERE contact_phone=? ORDER BY id ASC LIMIT 500`).bind(phone).all();return json({messages:r.results||[]});}
+    if(path==="/api/notes"&&method==="GET"){const phone=url.searchParams.get("phone");const r=await env.DB.prepare(`SELECT id,note,created_at FROM contact_notes WHERE contact_phone=? ORDER BY id DESC LIMIT 100`).bind(phone).all();return json({notes:r.results||[]});}
+    if(path==="/api/notes"&&method==="POST"){const b=await bodyJson();if(!b?.phone||!String(b.note||"").trim())return json({error:"Contact et note obligatoires."},400);await env.DB.prepare(`INSERT INTO contact_notes(contact_phone,note) VALUES(?,?)`).bind(String(b.phone).replace(/\D/g,""),String(b.note).trim().slice(0,4000)).run();return json({success:true});}
+    if(path==="/api/labels"&&method==="GET"){const r=await env.DB.prepare(`SELECT id,name,color FROM labels ORDER BY name`).all();return json({labels:r.results||[]});}
+    if(path==="/api/labels"&&method==="POST"){const b=await bodyJson();const name=String(b?.name||"").trim();const color=/^#[0-9a-fA-F]{6}$/.test(b?.color||"")?b.color:'#8d6c50';if(!name)return json({error:"Nom obligatoire."},400);try{await env.DB.prepare(`INSERT INTO labels(name,color) VALUES(?,?)`).bind(name,color).run();}catch{return json({error:"Cette étiquette existe déjà."},409);}return json({success:true});}
+    const labelMatch=path.match(/^\/api\/labels\/(\d+)$/);if(labelMatch&&method==="DELETE"){const id=Number(labelMatch[1]);await env.DB.batch([env.DB.prepare(`DELETE FROM contact_labels WHERE label_id=?`).bind(id),env.DB.prepare(`DELETE FROM labels WHERE id=?`).bind(id)]);return json({success:true});}
+    if(path==="/api/contact-labels"&&method==="GET"){const phone=url.searchParams.get("phone");const r=await env.DB.prepare(`SELECT l.id,l.name,l.color FROM labels l JOIN contact_labels cl ON cl.label_id=l.id WHERE cl.contact_phone=? ORDER BY l.name`).bind(phone).all();return json({labels:r.results||[]});}
+    if(path==="/api/contact-labels"&&(method==="POST"||method==="DELETE")){const b=await bodyJson();const phone=String(b?.phone||"").replace(/\D/g,"");const id=Number(b?.label_id);if(!phone||!id)return json({error:"Contact et étiquette obligatoires."},400);if(method==="POST")await env.DB.prepare(`INSERT OR IGNORE INTO contact_labels(contact_phone,label_id) VALUES(?,?)`).bind(phone,id).run();else await env.DB.prepare(`DELETE FROM contact_labels WHERE contact_phone=? AND label_id=?`).bind(phone,id).run();return json({success:true});}
+    if(path==="/api/quick-replies"&&method==="GET"){const r=await env.DB.prepare(`SELECT id,title,body FROM quick_replies ORDER BY title`).all();return json({replies:r.results||[]});}
+    if(path==="/api/quick-replies"&&method==="POST"){const b=await bodyJson();const title=String(b?.title||"").trim(),text=String(b?.body||"").trim();if(!title||!text)return json({error:"Titre et message obligatoires."},400);await env.DB.prepare(`INSERT INTO quick_replies(title,body) VALUES(?,?)`).bind(title,text.slice(0,4000)).run();return json({success:true});}
+    const replyMatch=path.match(/^\/api\/quick-replies\/(\d+)$/);if(replyMatch&&method==="DELETE"){await env.DB.prepare(`DELETE FROM quick_replies WHERE id=?`).bind(Number(replyMatch[1])).run();return json({success:true});}
+    if(path==="/api/settings"&&method==="GET"){const r=await env.DB.prepare(`SELECT setting_key,setting_value FROM inbox_settings`).all();return json(Object.fromEntries((r.results||[]).map(x=>[x.setting_key,x.setting_value])));}
+    if(path==="/api/settings"&&method==="PUT"){const b=await bodyJson();if(!b)return json({error:"Invalid JSON."},400);for(const key of ['welcome_text','welcome_enabled','away_text','away_enabled'])if(key in b)await env.DB.prepare(`INSERT INTO inbox_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value`).bind(key,String(b[key]).slice(0,4000)).run();return json({success:true});}
+    if(path==="/api/send"&&method==="POST"){
+      if(!env.WHATSAPP_TOKEN||!env.PHONE_NUMBER_ID)return json({error:"WhatsApp credentials are not configured."},500);const b=await bodyJson();const to=String(b?.to||"").replace(/\D/g,"");const message=String(b?.message||"").trim();if(!to||!message)return json({error:"Destinataire et message obligatoires."},400);
+      try{const r=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/messages`,{method:'POST',headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to,type:'text',text:{body:message}})});const d=await r.json();if(!r.ok)return json({error:d.error?.message||'Échec de l’envoi WhatsApp.'},r.status);const id=d.messages?.[0]?.id||null;await env.DB.prepare(`INSERT OR IGNORE INTO contacts(phone) VALUES(?)`).bind(to).run();await env.DB.prepare(`INSERT INTO messages(whatsapp_message_id,contact_phone,direction,message_type,message_text,status) VALUES(?,?,'outbound','text',?,'sent')`).bind(id,to,message).run();return json({success:true,message_id:id});}catch(e){console.error(e);return json({error:'Impossible de contacter WhatsApp.'},502);}}
+    if(path==="/api/send-media"&&method==="POST"){
+      if(!env.WHATSAPP_TOKEN||!env.PHONE_NUMBER_ID)return json({error:"WhatsApp credentials are not configured."},500);let form;try{form=await request.formData();}catch{return json({error:'Formulaire de fichier invalide.'},400);}const to=String(form.get('to')||'').replace(/\D/g,'');const caption=String(form.get('caption')||'').trim();const file=form.get('file');if(!to||!file||typeof file.arrayBuffer!=='function')return json({error:'Destinataire et fichier obligatoires.'},400);if(file.size>16*1024*1024)return json({error:'Fichier trop volumineux (maximum 16 Mo).'},413);
+      const mime=file.type||'application/octet-stream';const kind=mime.startsWith('image/')?'image':mime.startsWith('video/')?'video':mime.startsWith('audio/')?'audio':'document';const allowed=kind==='image'?['image/jpeg','image/png']:kind==='video'?['video/mp4']:kind==='audio'?['audio/aac','audio/mp4','audio/mpeg','audio/amr','audio/ogg']:['application/pdf','text/plain','text/csv','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation'];if(!allowed.includes(mime))return json({error:'Format non pris en charge. JPG, PNG, MP4, PDF ou document Office.'},415);
+      try{const up=new FormData();up.append('messaging_product','whatsapp');up.append('file',file,file.name||'piece-jointe');const ur=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/media`,{method:'POST',headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`},body:up});const ud=await ur.json();if(!ur.ok||!ud.id)return json({error:ud.error?.message||'Échec du téléversement WhatsApp.'},ur.status||502);const media={id:ud.id};if(['image','video','document'].includes(kind)&&caption)media.caption=caption;if(kind==='document')media.filename=file.name||'document';const sr=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/messages`,{method:'POST',headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to,type:kind,[kind]:media})});const sd=await sr.json();if(!sr.ok)return json({error:sd.error?.message||'Échec de l’envoi du fichier.'},sr.status);const id=sd.messages?.[0]?.id||null;await env.DB.prepare(`INSERT OR IGNORE INTO contacts(phone) VALUES(?)`).bind(to).run();await env.DB.prepare(`INSERT INTO messages(whatsapp_message_id,contact_phone,direction,message_type,message_text,status) VALUES(?,?,'outbound',?,?,'sent')`).bind(id,to,kind,(file.name||kind)+(caption?' — '+caption:'')).run();return json({success:true,message_id:id,media_type:kind});}catch(e){console.error('Media send error',e);return json({error:'Impossible d’envoyer ce fichier.'},502);}}
+    return json({error:'API route not found.'},404);
+  }
 };
