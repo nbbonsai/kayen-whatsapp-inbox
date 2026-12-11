@@ -76,46 +76,12 @@ const PAGE = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KAYEN Inbox</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f5f7;color:#17212b}
-button,input{font:inherit}
-button{cursor:pointer}
-#login{max-width:390px;margin:12vh auto;background:white;padding:30px;border-radius:14px;box-shadow:0 5px 25px #0001}
-h1{margin:0 0 8px;color:#087f65}
-.muted{color:#6b7785;font-size:14px}
-#login input{width:100%;padding:13px;border:1px solid #ccd3d9;border-radius:8px;margin:18px 0 12px}
-.primary{background:#087f65;color:white;border:0;border-radius:8px;padding:12px 18px}
-#login button{width:100%}
-#error{color:#c0392b;margin-top:12px;font-size:14px}
-#app{display:none;height:100vh;max-height:100vh}
-header{height:62px;background:#087f65;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
-header h2{margin:0;font-size:21px}
-header button{background:#ffffff20;color:white;border:1px solid #ffffff55;padding:8px 12px;border-radius:7px}
-.layout{height:calc(100vh - 62px);display:grid;grid-template-columns:340px 1fr}
-.sidebar{background:white;border-right:1px solid #dfe4e8;overflow:auto}
-.side-title{padding:17px;font-weight:bold;border-bottom:1px solid #e8ecef}
-.contact{padding:15px 17px;border-bottom:1px solid #edf0f2;cursor:pointer}
-.contact:hover,.contact.active{background:#eaf5f2}
-.contact strong{display:block;margin-bottom:6px}
-.contact small{color:#697783}
-.chat{display:flex;flex-direction:column;min-width:0}
-.chat-title{padding:16px 20px;background:#fff;border-bottom:1px solid #e2e7eb;font-weight:bold}
-#messages{flex:1;overflow:auto;padding:20px;background:#e9eff0}
-.bubble{max-width:72%;padding:10px 13px;border-radius:10px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 2px #0001}
-.inbound{background:white;margin-right:auto}
-.outbound{background:#d8f5c8;margin-left:auto}
-.bubble small{display:block;color:#65736c;font-size:11px;margin-top:6px}
-.composer{display:flex;gap:10px;padding:13px;background:white}
-.composer input{flex:1;min-width:0;border:1px solid #ccd3d9;border-radius:22px;padding:12px 16px}
-.composer button{border-radius:22px}
-#notice{padding:8px 15px;color:#64727d;font-size:12px;background:white}
-.empty{padding:25px;color:#6b7785;text-align:center}
-@media(max-width:700px){
- .layout{grid-template-columns:115px 1fr}
- .contact{padding:12px 8px;font-size:12px;overflow-wrap:anywhere}
- .side-title{padding:12px 8px;font-size:12px}
- .bubble{max-width:90%}
-}
+:root{--ink:#25231f;--muted:#827d75;--line:#ece8e1;--paper:#fff;--canvas:#f5f3ef;--brown:#8d6c50;--brown-dark:#6f523b;--sand:#eee7de;--green:#dcebdc;--shadow:0 8px 30px rgba(50,40,28,.06)}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--canvas);color:var(--ink)}button,input{font:inherit}button{cursor:pointer;transition:.18s ease}button:disabled{opacity:.5;cursor:not-allowed}
+#login{max-width:410px;margin:12vh auto;background:white;padding:34px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}h1{margin:0 0 8px;color:var(--brown-dark);letter-spacing:.08em;font-size:27px}.muted{color:var(--muted);font-size:14px}#login input{width:100%;padding:14px;border:1px solid var(--line);border-radius:10px;margin:18px 0 12px;outline-color:var(--brown)}.primary{background:var(--brown);color:white;border:0;border-radius:10px;padding:12px 18px;font-weight:650}.primary:hover{background:var(--brown-dark)}#login button{width:100%}#error{color:#b64035;margin-top:12px;font-size:14px}
+#app{display:none;height:100vh;max-height:100vh;padding:16px;gap:14px;grid-template-rows:64px 1fr}header{background:var(--paper);border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;box-shadow:var(--shadow)}header h2{margin:0;font-size:19px;letter-spacing:.11em;color:var(--brown-dark)}.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:3px}header button{background:white;color:var(--brown-dark);border:1px solid var(--line);padding:9px 13px;border-radius:9px}
+.layout{min-height:0;display:grid;grid-template-columns:310px minmax(320px,1fr) 245px;gap:14px}.sidebar,.chat,.profile{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}.sidebar{display:flex;flex-direction:column}.side-head{padding:19px 17px 14px;border-bottom:1px solid var(--line)}.side-head-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.side-title{font-size:12px;font-weight:750;letter-spacing:.12em;color:var(--muted)}.count{font-size:11px;background:var(--sand);color:var(--brown-dark);padding:4px 8px;border-radius:20px}.search-wrap{position:relative}.search-wrap input{width:100%;padding:11px 12px 11px 34px;border:1px solid var(--line);background:#faf9f7;border-radius:10px;outline-color:var(--brown);font-size:13px}.search-wrap:before{content:'⌕';position:absolute;left:12px;top:5px;color:var(--muted);font-size:22px}.filter-row{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}.filter-chip{border:1px solid var(--line);background:white;color:var(--muted);padding:6px 9px;border-radius:20px;font-size:11px}.filter-chip.active{background:var(--sand);color:var(--brown-dark);border-color:#e4d7c8}.contact-list{overflow:auto;flex:1}.contact{padding:14px 15px;border-bottom:1px solid #f1eee9;cursor:pointer;display:flex;gap:11px;align-items:center}.contact:hover,.contact.active{background:#f8f5f1}.avatar{width:38px;height:38px;border-radius:50%;background:var(--sand);color:var(--brown-dark);display:grid;place-items:center;font-weight:750;font-size:13px;flex:none}.contact-copy{min-width:0;flex:1}.contact strong{display:block;margin-bottom:5px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.contact small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chat{display:flex;flex-direction:column;min-width:0}.chat-title{padding:15px 20px;background:#fff;border-bottom:1px solid var(--line);font-weight:700;min-height:69px;display:flex;align-items:center;gap:11px}.chat-title .title-meta{font-size:11px;color:var(--muted);font-weight:400;margin-top:3px}#messages{flex:1;overflow:auto;padding:22px;background:#f7f6f3}.bubble{max-width:72%;padding:12px 14px;border-radius:14px;margin:9px 0;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 8px #00008;font-size:13px;line-height:1.5}.inbound{background:white;margin-right:auto;border:1px solid #f0ede8;border-bottom-left-radius:4px}.outbound{background:var(--green);margin-left:auto;border-bottom-right-radius:4px}.bubble small{display:block;color:#758174;font-size:10px;margin-top:7px}.composer{display:flex;gap:10px;padding:14px;background:white;border-top:1px solid var(--line)}.composer input{flex:1;min-width:0;border:1px solid var(--line);border-radius:24px;padding:12px 16px;outline-color:var(--brown);background:#faf9f7;font-size:13px}.composer button{border-radius:24px;padding:0 20px}#notice{padding:7px 16px;color:var(--muted);font-size:11px;background:white}.profile{padding:19px 15px}.profile h3{font-size:11px;letter-spacing:.12em;color:var(--muted);margin:0 0 18px}.profile-card{text-align:center;padding:10px 0 18px;border-bottom:1px solid var(--line)}.profile-avatar{width:58px;height:58px;border-radius:50%;margin:0 auto 10px;background:var(--sand);display:grid;place-items:center;color:var(--brown-dark);font-size:19px;font-weight:750}.profile-card strong{display:block;font-size:13px}.profile-card small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.profile-section{padding:16px 0;border-bottom:1px solid var(--line)}.profile-label{font-size:10px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:7px}.profile-value{font-size:12px;overflow-wrap:anywhere}.empty{padding:25px;color:var(--muted);text-align:center;font-size:13px}
+@media(max-width:1050px){.layout{grid-template-columns:270px minmax(300px,1fr)}.profile{display:none}}@media(max-width:700px){#app{padding:7px;gap:7px}.layout{grid-template-columns:105px minmax(0,1fr);gap:7px}.side-head{padding:12px 8px}.side-title{font-size:10px}.search-wrap input{padding:8px 5px 8px 25px;font-size:10px}.search-wrap:before{left:8px}.filter-row{display:none}.contact{padding:10px 6px;gap:5px}.avatar{width:29px;height:29px;font-size:10px}.contact strong{font-size:10px}.contact small{font-size:9px}.chat-title{padding:12px;font-size:13px}.bubble{max-width:90%}.composer{padding:9px;gap:6px}.composer button{padding:0 12px}}
 </style>
 </head>
 <body>
@@ -131,13 +97,14 @@ header button{background:#ffffff20;color:white;border:1px solid #ffffff55;paddin
 
 <section id="app">
 <header>
-<h2>KAYEN Inbox</h2>
+<div><h2>KAYEN</h2><div class="brand-sub">Customer conversations</div></div>
 <button id="logout">Déconnexion</button>
 </header>
 <div class="layout">
 <aside class="sidebar">
-<div class="side-title">CONVERSATIONS</div>
-<div id="contacts"><div class="empty">Chargement...</div></div>
+<div class="side-head"><div class="side-head-top"><div class="side-title">MESSAGERIE</div><span class="count" id="contactCount">0</span></div><div class="search-wrap"><input id="contactSearch" placeholder="Rechercher un client..."></div></div>
+<div class="filter-row"><button class="filter-chip active" type="button">Toutes</button><button class="filter-chip" type="button">Non lues</button></div>
+<div id="contacts" class="contact-list"><div class="empty">Chargement...</div></div>
 </aside>
 <main class="chat">
 <div class="chat-title" id="chatTitle">Sélectionne une conversation</div>
@@ -148,6 +115,7 @@ header button{background:#ffffff20;color:white;border:1px solid #ffffff55;paddin
 <button class="primary" id="sendButton" disabled>Envoyer</button>
 </form>
 </main>
+<aside class="profile"><h3>FICHE CLIENT</h3><div class="profile-card"><div class="profile-avatar" id="profileAvatar">K</div><strong id="profileName">Aucun client</strong><small id="profilePhone">Sélectionne une conversation</small></div><div class="profile-section"><div class="profile-label">Statut</div><div class="profile-value">Client WhatsApp</div></div><div class="profile-section"><div class="profile-label">Canal</div><div class="profile-value">WhatsApp Business</div></div><div class="profile-section"><div class="profile-label">Espace KAYEN</div><div class="profile-value">Historique des échanges</div></div></aside>
 </div>
 </section>
 
@@ -177,7 +145,7 @@ async function api(url, options = {}) {
 
 function showApp() {
  $("login").style.display = "none";
- $("app").style.display = "block";
+ $("app").style.display = "grid";
  loadContacts();
  if (refreshTimer) clearInterval(refreshTimer);
  refreshTimer = setInterval(() => {
@@ -211,6 +179,8 @@ $("loginForm").addEventListener("submit", async (event) => {
  }
 });
 
+$("contactSearch")?.addEventListener("input", () => loadContacts());
+
 $("logout").addEventListener("click", async () => {
  try { await api("/api/logout", {method:"POST"}); } catch {}
  if (refreshTimer) clearInterval(refreshTimer);
@@ -223,7 +193,10 @@ async function loadContacts() {
  try {
   const data = await api("/api/contacts");
   const contacts = data.contacts || [];
-  $("contacts").innerHTML = contacts.length
+  $("contactCount").textContent = String(contacts.length);
+  const search = ($("contactSearch")?.value || "").toLowerCase();
+  const visibleContacts = contacts.filter(c => String(c.name || "").toLowerCase().includes(search) || String(c.phone || "").includes(search));
+  $("contacts").innerHTML = visibleContacts.length
    ? contacts.map(contact => \`
     <div class="contact \${selectedPhone === contact.phone ? "active" : ""}"
       data-phone="\${escapeHtml(contact.phone)}">
@@ -242,7 +215,10 @@ async function loadContacts() {
 
 async function selectContact(phone) {
  selectedPhone = phone;
- $("chatTitle").textContent = phone;
+ $("chatTitle").innerHTML = \`<div class="avatar">\${escapeHtml(phone.slice(-1))}</div><div><div>\${escapeHtml(phone)}</div><div class="title-meta">Conversation WhatsApp</div></div>\`;
+ $("profileName").textContent = phone;
+ $("profilePhone").textContent = "+" + phone;
+ $("profileAvatar").textContent = phone.slice(-1);
  $("messageInput").disabled = false;
  $("sendButton").disabled = false;
  await loadContacts();
