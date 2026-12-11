@@ -22,21 +22,6 @@ async function isAuthenticated(request, env) {
   const expiry = Number(parts[0]); if (!Number.isFinite(expiry) || expiry < Date.now()) return false;
   return parts[1] === await signSession(expiry, env.APP_PASSWORD);
 }
-
-async function archiveMetaMedia(env, mediaId, filename, mimeType) {
-  if (!env.MEDIA_BUCKET || !mediaId || !env.WHATSAPP_TOKEN) return false;
-  try {
-    const meta = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${mediaId}`, { headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}` } });
-    const info = await meta.json();
-    if (!meta.ok || !info.url) throw new Error(info.error?.message || "Media URL unavailable");
-    const file = await fetch(info.url, { headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}` } });
-    if (!file.ok) throw new Error(`Media download failed: ${file.status}`);
-    const type = mimeType || file.headers.get("Content-Type") || info.mime_type || "application/octet-stream";
-    await env.MEDIA_BUCKET.put(mediaId, file.body, { httpMetadata: { contentType: type, contentDisposition: "inline" }, customMetadata: { filename: String(filename || "media-whatsapp").slice(0, 180) } });
-    return true;
-  } catch (error) { console.warn("KAYEN R2 media archive skipped", mediaId, error?.message || error); return false; }
-}
-
 async function ensureExtras(db) {
   const statements = [
     `CREATE TABLE IF NOT EXISTS contact_details (phone TEXT PRIMARY KEY, email TEXT, company TEXT, address TEXT, status TEXT DEFAULT 'Nouveau', source TEXT DEFAULT 'WhatsApp', favorite INTEGER DEFAULT 0, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`,
@@ -48,7 +33,6 @@ async function ensureExtras(db) {
   ];
   for (const sql of statements) await db.prepare(sql).run();
   try { await db.prepare(`ALTER TABLE messages ADD COLUMN media_id TEXT`).run(); } catch (_) { /* colonne déjà présente */ }
-  try { await db.prepare(`ALTER TABLE messages ADD COLUMN media_filename TEXT`).run(); } catch (_) { /* colonne déjà présente */ }
 }
 
 const PAGE = `<!doctype html>
@@ -167,7 +151,7 @@ body{background:#f4f1ec;color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans
 
 /* Correctif responsive final : ne jamais masquer toute l’application sur mobile */
 @media(max-width:800px){
-  #app{display:grid!important;grid-template-columns:minmax(0,1fr)!important;padding:8px!important;gap:9px!important}
+  #app{grid-template-columns:minmax(0,1fr)!important;padding:8px!important;gap:9px!important}
   .rail{display:flex!important;flex-direction:row!important;align-items:center;gap:5px;overflow-x:auto;min-height:0!important;padding:8px!important}
   .rail .nav{flex:0 0 auto;white-space:nowrap;padding:9px 10px;font-size:11px}
   .rail .rail-bottom{display:flex;gap:5px;margin:0 0 0 auto}
@@ -209,25 +193,57 @@ body{background:#f4f1ec;color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans
 }
 
 
-/* KAYEN Premium tactile finish — relief 3D léger, net et sans flou */
-:root{--shadow:0 2px 5px rgba(55,40,26,.045),0 12px 28px rgba(55,40,26,.075),inset 0 1px 0 rgba(255,255,255,.9)}
-body{background:radial-gradient(ellipse at 8% 0%,#fffaf3 0%,#f3eee7 52%,#eee7de 100%)}
-.card,.inbox-list,.conversation,.client-panel,.panel,.stat,.topbar{box-shadow:0 2px 4px rgba(57,42,28,.035),0 12px 30px rgba(57,42,28,.075),inset 0 1px 0 rgba(255,255,255,.92);border-color:#e5dbcf}
-.rail{box-shadow:0 5px 10px rgba(25,20,16,.12),0 20px 42px rgba(25,20,16,.18),inset 0 1px 0 rgba(255,255,255,.10)}
-.primary,.iconbtn,.secondary,.nav{transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
-.primary{box-shadow:0 3px 0 #563d2a,0 7px 14px rgba(76,52,32,.16);border:1px solid rgba(255,255,255,.18)}
-.primary:active,.iconbtn:active,.secondary:active{transform:translateY(1px);box-shadow:inset 0 2px 4px rgba(35,25,15,.12)}
-.secondary,.iconbtn{box-shadow:0 2px 0 rgba(105,78,54,.10),0 4px 10px rgba(65,48,31,.055)}
-.contact{transition:background .16s ease,box-shadow .16s ease}.contact.active{box-shadow:inset 3px 0 #947353,inset 0 1px 0 #fff}
-.avatar{box-shadow:inset 0 2px 3px rgba(255,255,255,.8),0 3px 8px rgba(62,44,27,.10)}
-.bubble{box-shadow:0 2px 4px rgba(50,39,28,.045),0 5px 12px rgba(50,39,28,.04)}
-.composer-wrap{box-shadow:inset 0 2px 5px rgba(50,38,25,.025)}
-.chat-media-image,.chat-media-video{background:#eee8df;border:1px solid #e5dbcf;box-shadow:0 4px 14px rgba(45,34,24,.10)}
-.media-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
-.media-actions a{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid #e3d7c9;border-radius:9px;background:#fffaf4;color:#674a34;text-decoration:none;font-size:11px;font-weight:650;box-shadow:0 2px 0 rgba(103,74,52,.08)}
-.media-actions a:hover{background:#f1e7dc;transform:translateY(-1px)}
-.media-file-frame{display:block;width:min(520px,100%);height:340px;border:1px solid #e5dbcf;border-radius:11px;background:#fff}
-@media(max-width:800px){.media-file-frame{height:260px}}
+/* KAYEN — Charte BLANCHE, nette et lisible */
+:root{
+ --bg:#ffffff;--panel:#ffffff;--ink:#20252b;--muted:#68727d;--line:#e4e8ed;
+ --brown:#79563b;--dark:#4b3525;--sand:#f3eee8;--green:#e7f3e9;
+ --red:#c64e4e;--shadow:0 5px 18px rgba(28,39,51,.055)
+}
+html,body{background:#fff!important;color:#20252b!important;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif!important;font-size:14px}
+#app{background:#fff!important;max-width:2000px!important}
+.main{background:#fff!important}
+.card,.topbar,.inbox-list,.conversation,.client-panel,.stat,.panel,.quick-card{background:#fff!important;border:1px solid #e4e8ed!important;box-shadow:0 4px 16px rgba(28,39,51,.045)!important;border-radius:14px!important}
+.rail{background:#252a31!important;color:#fff!important;border:1px solid #1e2329!important;box-shadow:0 8px 24px rgba(20,27,35,.12)!important}
+.brand b{color:#fff!important}.brand span{color:#c3cbd3!important}
+.nav{color:#d5dbe1!important}.nav:hover{background:#3b424b!important;color:#fff!important}.nav.active{background:#79563b!important;color:#fff!important;box-shadow:inset 3px 0 #e9c9a8!important}
+.topbar{background:#fff!important}.topbar h1{color:#20252b!important}.topbar p,.muted{color:#68727d!important}
+.section-head{background:#fff!important;border-bottom:1px solid #e7ebef!important}
+.section-head h3{color:#59636e!important;letter-spacing:.06em}
+.section-head .field,.field,.client-block input,.client-block select{background:#fff!important;color:#20252b!important;border:1px solid #d9e0e7!important;box-shadow:none!important}
+.field:focus,.composer textarea:focus,.composer input:focus{outline:2px solid rgba(121,86,59,.15)!important;border-color:#a98a70!important}
+.contact{background:#fff!important;border-bottom:1px solid #edf0f3!important}
+.contact:hover{background:#f7f8fa!important}.contact.active{background:#f4f0eb!important;box-shadow:inset 3px 0 #79563b!important}
+.contact-copy b,.conversation-head b{color:#20252b!important}.contact-copy small,.conversation-head small{color:#68727d!important}
+.avatar{background:#eee7df!important;color:#674a32!important;border:1px solid #e6ddd3!important}
+.conversation{background:#fff!important}.conversation-head{background:#fff!important;border-bottom:1px solid #e7ebef!important}
+#messages{background:#f7f8fa!important;background-image:none!important}
+.bubble{box-shadow:0 2px 6px rgba(25,35,45,.045)!important;color:#20252b!important;font-size:14px!important;line-height:1.55!important}
+.bubble.in{background:#fff!important;border:1px solid #e1e6eb!important}
+.bubble.out{background:#e8f3e9!important;border:1px solid #d5e8d8!important}
+.bubble small{color:#68727d!important}
+.composer-wrap{background:#fff!important;border-top:1px solid #e4e8ed!important}
+.composer{background:#fff!important}
+.composer textarea,.composer input[type=text]{background:#fff!important;border:1px solid #d9e0e7!important;color:#20252b!important;border-radius:12px!important}
+.composer .iconbtn,.iconbtn{background:#f3f5f7!important;border:1px solid #e0e5ea!important;color:#4b5966!important}
+#attachButton{background:#f3eee8!important;border-color:#e7ddd2!important;color:#79563b!important}
+.primary,.composer #sendButton{background:#79563b!important;color:#fff!important;border:1px solid #79563b!important;box-shadow:0 3px 8px rgba(92,64,43,.12)!important}
+.primary:hover,.composer #sendButton:hover{background:#5d402b!important}
+.secondary{background:#fff!important;color:#5d4633!important;border:1px solid #e0d6cc!important}
+.pill,.tag{background:#f2eee9!important;color:#654b36!important;border:1px solid #e9e0d7!important}
+.top-actions .pill{background:#eaf4ec!important;color:#39734a!important;border:1px solid #d8eadc!important}
+.stat strong{color:#79563b!important}.stat .symbol{background:#f3eee8!important;color:#79563b!important}
+.bar{background:#edf0f3!important}.bar i{background:#927052!important}
+.note-item{background:#f7f8fa!important;color:#303943!important}
+.data-table th{background:#f5f7f9!important;color:#59636e!important}.data-table td{color:#303943!important}
+.attach-menu{background:#fff!important;border:1px solid #e1e6eb!important;box-shadow:0 12px 30px rgba(25,35,45,.13)!important}
+.attach-menu button{background:#fff!important;color:#20252b!important}.attach-menu button:hover{background:#f3f5f7!important}
+.attachment-preview{background:#fafbfc!important;border-color:#e4e8ed!important}
+.preview-item{background:#fff!important;border-color:#e1e6eb!important}
+.modal-backdrop{background:rgba(20,27,35,.48)!important}.modal{background:#fff!important;border:1px solid #e4e8ed!important;box-shadow:0 18px 50px rgba(20,27,35,.18)!important}
+.chat-media-document{background:#f3eee8!important;color:#684c34!important}
+.notice{color:#68727d!important}
+@media(max-width:800px){.rail{background:#252a31!important}.inbox-list,.conversation{background:#fff!important}.contact{background:#fff!important}}
 
 </style></head><body>
 <section id="login" class="card"><h1>KAYEN</h1><p class="muted">Espace professionnel · WhatsApp Inbox</p><form id="loginForm"><input class="field" id="password" type="password" placeholder="Mot de passe" required><button class="primary" type="submit">Se connecter</button></form><div id="error"></div></section>
@@ -269,7 +285,7 @@ async function loadContacts(){try{const d=await api('/api/contacts');contacts=d.
 function renderConversationList(){const q=($('contactSearch').value||'').toLowerCase();const list=contacts.filter(c=>(c.name||'').toLowerCase().includes(q)||String(c.phone).includes(q));$('conversationList').innerHTML=list.length?list.map(c=>\`<div class="contact \${selectedPhone===c.phone?'active':''}" data-phone="\${esc(c.phone)}"><div class="avatar">\${contactAvatarHTML(c.phone,c.name)}</div><div class="contact-copy"><b>\${esc(c.name||c.phone)}</b><small>\${esc(c.last_message||c.phone)}</small></div></div>\`).join(''):'<div class="empty">Aucune conversation trouvée.</div>';document.querySelectorAll('#conversationList .contact').forEach(el=>el.addEventListener('click',()=>selectContact(el.dataset.phone)));}
 $('contactSearch').addEventListener('input',renderConversationList);
 async function selectContact(phone){if(selectedPhone!==phone){$('messageInput').value='';$('fileInput').value='';resizeMessageInput();clearPreview();closeEmojiPanel();closeAttachMenu();}selectedPhone=phone;const c=contacts.find(x=>x.phone===phone)||{phone};$('chatTitle').innerHTML=\`<div class="chat-person"><div class="avatar">\${contactAvatarHTML(phone,c.name)}</div><div><b>\${esc(c.name||phone)}</b><small>\${esc(phone)}</small></div></div><div class="chat-head-actions"><button type="button" class="secondary" id="clientInfoButton" aria-expanded="false">ⓘ Informations</button></div>\`;$('clientInfoButton').addEventListener('click',toggleClientPanel);$('messageInput').disabled=false;$('sendButton').disabled=false;$('attachButton').disabled=false;$('emojiButton').disabled=false;$('recordButton').disabled=false;$('profileName').textContent=c.name||phone;$('profilePhone').textContent=phone;paintContactAvatar(phone,c.name||phone);$('detailName').value=c.name||'';$('detailEmail').value=c.email||'';$('detailCompany').value=c.company||'';$('detailAddress').value=c.address||'';$('detailStatus').value=c.status||'Nouveau';$('favoriteButton').textContent=c.favorite?'★ Retirer des favoris':'☆ Ajouter aux favoris';await Promise.all([loadMessages(phone),loadNotes(phone),loadContactLabels(phone)]);renderConversationList();}
-async function loadMessages(phone){try{let d=await api('/api/messages?phone='+encodeURIComponent(phone));let arr=d.messages||[];const unread=arr.some(m=>m.direction==='inbound'&&m.whatsapp_message_id&&m.status!=='read');if(unread){try{await api('/api/read',{method:'POST',body:JSON.stringify({phone})});d=await api('/api/messages?phone='+encodeURIComponent(phone));arr=d.messages||[];}catch(e){console.warn('Confirmation de lecture WhatsApp non envoyée:',e.message);}}$('messages').innerHTML=arr.length?arr.map(m=>{const tick=m.direction==='outbound'?(m.status==='read'?'✓✓':m.status==='delivered'?'✓✓':'✓'):'';const tickClass=m.status==='read'?'read-tick':'';const mediaUrl=m.media_id?'/api/media/'+encodeURIComponent(m.media_id):'';const fileName=m.media_filename||(m.message_type==='image'?'photo-whatsapp.jpg':m.message_type==='video'?'video-whatsapp.mp4':m.message_type==='audio'?'audio-whatsapp.ogg':m.message_text||'fichier-whatsapp');const downloadUrl=mediaUrl+'?download=1&name='+encodeURIComponent(fileName);let body=esc(m.message_text||'['+m.message_type+']');if(mediaUrl&&m.message_type==='image')body='<a href="'+mediaUrl+'" target="_blank" rel="noopener"><img class="chat-media-image" src="'+mediaUrl+'" alt="Photo WhatsApp" loading="lazy"></a><div class="media-actions"><a href="'+downloadUrl+'">↓ Télécharger la photo</a></div>'+(m.message_text&&m.message_text!==fileName?'<div>'+esc(m.message_text)+'</div>':'');else if(mediaUrl&&m.message_type==='video')body='<video class="chat-media-video" controls playsinline preload="metadata" src="'+mediaUrl+'"></video><div class="media-actions"><a href="'+downloadUrl+'">↓ Télécharger la vidéo</a></div>'+(m.message_text?'<div>'+esc(m.message_text)+'</div>':'');else if(mediaUrl&&m.message_type==='audio')body='<audio class="chat-media-audio" controls preload="metadata" src="'+mediaUrl+'"></audio><div class="media-actions"><a href="'+downloadUrl+'">↓ Télécharger l’audio</a></div>';else if(mediaUrl&&m.message_type==='document'){const isPdf=/\.pdf(?:\s|$)/i.test(fileName);body='<a class="chat-media-document" href="'+mediaUrl+'" target="_blank" rel="noopener">📄 '+esc(fileName)+'</a><div class="media-actions"><a href="'+mediaUrl+'" target="_blank" rel="noopener">↗ Ouvrir</a><a href="'+downloadUrl+'">↓ Télécharger</a></div>'+(isPdf?'<iframe class="media-file-frame" loading="lazy" title="Aperçu du PDF" src="'+mediaUrl+'"></iframe>':'');}return '<div class="bubble '+(m.direction==='outbound'?'out':'in')+'">'+body+'<small>'+esc(m.created_at||'')+' '+(tick?'<span class="'+tickClass+'">'+tick+'</span>':'')+'</small></div>'}).join(''):'<div class="empty">Aucun message pour ce contact.</div>';$('messages').scrollTop=$('messages').scrollHeight;}catch(e){notify(e.message);}}
+async function loadMessages(phone){try{let d=await api('/api/messages?phone='+encodeURIComponent(phone));let arr=d.messages||[];const unread=arr.some(m=>m.direction==='inbound'&&m.whatsapp_message_id&&m.status!=='read');if(unread){try{await api('/api/read',{method:'POST',body:JSON.stringify({phone})});d=await api('/api/messages?phone='+encodeURIComponent(phone));arr=d.messages||[];}catch(e){console.warn('Confirmation de lecture WhatsApp non envoyée:',e.message);}}$('messages').innerHTML=arr.length?arr.map(m=>{const tick=m.direction==='outbound'?(m.status==='read'?'✓✓':m.status==='delivered'?'✓✓':'✓'):'';const tickClass=m.status==='read'?'read-tick':'';const mediaUrl=m.media_id?'/api/media/'+encodeURIComponent(m.media_id):'';let body=esc(m.message_text||'['+m.message_type+']');if(mediaUrl&&m.message_type==='image')body='<a href=\"'+mediaUrl+'\" target=\"_blank\" rel=\"noopener\"><img class=\"chat-media-image\" src=\"'+mediaUrl+'\" alt=\"Photo WhatsApp\" loading=\"lazy\"></a>'+(m.message_text?'<div>'+esc(m.message_text)+'</div>':'');else if(mediaUrl&&m.message_type==='video')body='<video class=\"chat-media-video\" controls preload=\"metadata\" src=\"'+mediaUrl+'\"></video>'+(m.message_text?'<div>'+esc(m.message_text)+'</div>':'');else if(mediaUrl&&m.message_type==='audio')body='<audio class=\"chat-media-audio\" controls preload=\"metadata\" src=\"'+mediaUrl+'\"></audio>';else if(mediaUrl&&m.message_type==='document')body='<a class=\"chat-media-document\" href=\"'+mediaUrl+'\" target=\"_blank\" rel=\"noopener\">📄 '+esc(m.message_text||'Ouvrir le document')+'</a>';return \`<div class=\"bubble \${m.direction==='outbound'?'out':'in'}\">\${body}<small>\${esc(m.created_at||'')} \${tick?'<span class=\"'+tickClass+'\">'+tick+'</span>':''}</small></div>\`}).join(''):'<div class=\"empty\">Aucun message pour ce contact.</div>';$('messages').scrollTop=$('messages').scrollHeight;}catch(e){notify(e.message);}}
 let previewUrls=[];
 function clearPreview(){previewUrls.forEach(u=>URL.revokeObjectURL(u));previewUrls=[];$('attachmentPreview').innerHTML='';$('attachmentPreview').classList.remove('visible');}
 function renderAttachmentPreview(){clearPreview();const files=Array.from($('fileInput').files||[]);if(!files.length)return;const box=$('attachmentPreview');box.classList.add('visible');let items='';files.forEach(file=>{const url=URL.createObjectURL(file);previewUrls.push(url);const mime=file.type||'';let visual='<div class="file-icon">📄</div>';if(mime.startsWith('image/'))visual='<img src="'+url+'" alt="Aperçu">';else if(mime.startsWith('video/'))visual='<video src="'+url+'" controls muted></video>';else if(mime.startsWith('audio/'))visual='<div class="file-icon">🎵</div>';const size=(file.size/1024/1024).toFixed(2)+' Mo';const audio=mime.startsWith('audio/')?'<audio controls src="'+url+'" style="width:190px;height:28px"></audio>':'';items+='<div class="preview-item">'+visual+'<div><b>'+esc(file.name)+'</b><small>'+esc(mime||'Document')+' · '+size+'</small>'+audio+'</div></div>';});box.innerHTML=items+'<div class="preview-hint">'+files.length+' fichier(s) prêt(s). Rien ne sera envoyé avant ton clic sur « Envoyer ».</div><div class="preview-actions"><button type="button" class="secondary danger" id="clearAttachments">Retirer les fichiers</button></div>';$('clearAttachments').addEventListener('click',()=>{$('fileInput').value='';clearPreview();});}
@@ -383,8 +399,7 @@ export default {
             else if(["image","video","audio","document"].includes(type)) text=m[type]?.caption||m[type]?.filename||({image:"Photo reçue",video:"Vidéo reçue",audio:"Message audio reçu",document:"Document reçu"}[type]);
             const mediaId=m[type]?.id||null;
             await env.DB.prepare(`INSERT OR IGNORE INTO contacts(phone) VALUES(?)`).bind(phone).run();
-            await env.DB.prepare(`INSERT OR IGNORE INTO messages(whatsapp_message_id,contact_phone,direction,message_type,message_text,status,media_id,media_filename) VALUES(?,?,'inbound',?,?, 'received',?,?)`).bind(m.id||null,phone,type,text,mediaId,m[type]?.filename||null).run();
-            if(mediaId) await archiveMetaMedia(env,mediaId,m[type]?.filename||text,m[type]?.mime_type);
+            await env.DB.prepare(`INSERT OR IGNORE INTO messages(whatsapp_message_id,contact_phone,direction,message_type,message_text,status,media_id) VALUES(?,?,'inbound',?,?, 'received',?)`).bind(m.id||null,phone,type,text,mediaId).run();
             const settings=await env.DB.prepare(`SELECT setting_key,setting_value FROM inbox_settings WHERE setting_key IN ('welcome_text','welcome_enabled','away_text','away_enabled')`).all();
             const s=Object.fromEntries((settings.results||[]).map(x=>[x.setting_key,x.setting_value]));
             const count=await env.DB.prepare(`SELECT COUNT(*) AS n FROM messages WHERE contact_phone=? AND direction='inbound'`).bind(phone).first();
@@ -415,22 +430,13 @@ export default {
     if(path==="/api/me"&&method==="GET")return json({authenticated:true});
     const mediaMatch=path.match(/^\/api\/media\/([A-Za-z0-9_-]+)$/);
     if(mediaMatch&&method==="GET"){
+      if(!env.WHATSAPP_TOKEN)return json({error:"WHATSAPP_TOKEN is not configured."},500);
       try{
-        if(env.MEDIA_BUCKET){
-          const archived=await env.MEDIA_BUCKET.get(mediaMatch[1]);
-          if(archived){
-            const requestedName=String(url.searchParams.get("name")||archived.customMetadata?.filename||"media-whatsapp").replace(/[\r\n\"\/\\]/g,"_").slice(0,120);
-            const disposition=url.searchParams.get("download")==="1"?`attachment; filename="${requestedName}"`:"inline";
-            const headers=new Headers({"Content-Type":archived.httpMetadata?.contentType||"application/octet-stream","Cache-Control":"private, max-age=3600","Content-Disposition":disposition,"X-Content-Type-Options":"nosniff"});
-            return new Response(archived.body,{status:200,headers});
-          }
-        }
-        if(!env.WHATSAPP_TOKEN)return json({error:"WHATSAPP_TOKEN is not configured."},500);
         const meta=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${mediaMatch[1]}`,{headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`}});
         const info=await meta.json();if(!meta.ok||!info.url)return json({error:metaErrorText(info.error)},meta.status||502);
         const headers={Authorization:`Bearer ${env.WHATSAPP_TOKEN}`};const range=request.headers.get('Range');if(range)headers.Range=range;
         const file=await fetch(info.url,{headers});if(!file.ok)return json({error:"Média WhatsApp temporairement indisponible."},file.status);
-        const requestedName=String(url.searchParams.get("name")||"media-whatsapp").replace(/[\r\n\"\/\\]/g,"_").slice(0,120);const disposition=url.searchParams.get("download")==="1"?`attachment; filename="${requestedName}"`:"inline";const outHeaders=new Headers({"Content-Type":file.headers.get("Content-Type")||info.mime_type||"application/octet-stream","Cache-Control":"private, max-age=300","Content-Disposition":disposition,"X-Content-Type-Options":"nosniff"});
+        const outHeaders=new Headers({"Content-Type":file.headers.get("Content-Type")||info.mime_type||"application/octet-stream","Cache-Control":"private, max-age=300","Content-Disposition":"inline"});
         for(const h of ["Content-Length","Content-Range","Accept-Ranges"])if(file.headers.get(h))outHeaders.set(h,file.headers.get(h));
         return new Response(file.body,{status:file.status,headers:outHeaders});
       }catch(e){console.error("WhatsApp media proxy",e);return json({error:"Impossible de récupérer ce média."},502);}
@@ -455,7 +461,7 @@ export default {
       const v={email:b.email??old.email??null,company:b.company??old.company??null,address:b.address??old.address??null,status:b.status??old.status??'Nouveau',favorite:b.favorite??old.favorite??0};
       await env.DB.prepare(`INSERT INTO contact_details(phone,email,company,address,status,favorite,updated_at) VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(phone) DO UPDATE SET email=excluded.email,company=excluded.company,address=excluded.address,status=excluded.status,favorite=excluded.favorite,updated_at=CURRENT_TIMESTAMP`).bind(phone,v.email,v.company,v.address,v.status,Number(v.favorite)?1:0).run();return json({success:true});}
       if(method==="DELETE"){await env.DB.batch([env.DB.prepare(`DELETE FROM messages WHERE contact_phone=?`).bind(phone),env.DB.prepare(`DELETE FROM contact_notes WHERE contact_phone=?`).bind(phone),env.DB.prepare(`DELETE FROM contact_labels WHERE contact_phone=?`).bind(phone),env.DB.prepare(`DELETE FROM contact_details WHERE phone=?`).bind(phone),env.DB.prepare(`DELETE FROM contacts WHERE phone=?`).bind(phone)]);return json({success:true});}}
-    if(path==="/api/messages"&&method==="GET"){const phone=url.searchParams.get("phone");if(!phone)return json({error:"Phone is required."},400);const r=await env.DB.prepare(`SELECT id,whatsapp_message_id,contact_phone,direction,message_type,message_text,status,created_at,media_id,media_filename FROM messages WHERE contact_phone=? ORDER BY id ASC LIMIT 500`).bind(phone).all();return json({messages:r.results||[]});}
+    if(path==="/api/messages"&&method==="GET"){const phone=url.searchParams.get("phone");if(!phone)return json({error:"Phone is required."},400);const r=await env.DB.prepare(`SELECT id,whatsapp_message_id,contact_phone,direction,message_type,message_text,status,created_at,media_id FROM messages WHERE contact_phone=? ORDER BY id ASC LIMIT 500`).bind(phone).all();return json({messages:r.results||[]});}
     if(path==="/api/read"&&method==="POST"){
       if(!env.WHATSAPP_TOKEN||!env.PHONE_NUMBER_ID)return json({error:"WhatsApp credentials are not configured."},500);
       const b=await bodyJson();const phone=String(b?.phone||"").replace(/\D/g,"");if(!phone)return json({error:"Contact manquant."},400);
@@ -481,7 +487,7 @@ export default {
     if(path==="/api/send-media"&&method==="POST"){
       if(!env.WHATSAPP_TOKEN||!env.PHONE_NUMBER_ID)return json({error:"WhatsApp credentials are not configured."},500);let form;try{form=await request.formData();}catch{return json({error:'Formulaire de fichier invalide.'},400);}const to=String(form.get('to')||'').replace(/\D/g,'');const caption=String(form.get('caption')||'').trim();const file=form.get('file');if(!to||!file||typeof file.arrayBuffer!=='function')return json({error:'Destinataire et fichier obligatoires.'},400);if(file.size>16*1024*1024)return json({error:'Fichier trop volumineux (maximum 16 Mo).'},413);
       const mime=file.type||'application/octet-stream';const kind=mime.startsWith('image/')?'image':mime.startsWith('video/')?'video':mime.startsWith('audio/')?'audio':'document';const allowed=kind==='image'?['image/jpeg','image/png']:kind==='video'?['video/mp4']:kind==='audio'?['audio/aac','audio/mp4','audio/mpeg','audio/amr','audio/ogg']:['application/pdf','text/plain','text/csv','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation'];if(!allowed.includes(mime))return json({error:'Format non pris en charge. JPG, PNG, MP4, PDF ou document Office.'},415);
-      try{const up=new FormData();up.append('messaging_product','whatsapp');up.append('file',file,file.name||'piece-jointe');const ur=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/media`,{method:'POST',headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`},body:up});const ud=await ur.json();if(!ur.ok||!ud.id){console.error('WhatsApp media upload rejected',{status:ur.status,code:ud.error?.code,subcode:ud.error?.error_subcode,type:ud.error?.type,fbtrace_id:ud.error?.fbtrace_id});return json({error:metaErrorText(ud.error)},ur.status||502);}const media={id:ud.id};if(['image','video','document'].includes(kind)&&caption)media.caption=caption;if(kind==='document')media.filename=file.name||'document';const sr=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/messages`,{method:'POST',headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to,type:kind,[kind]:media})});const sd=await sr.json();if(!sr.ok){console.error('WhatsApp media send rejected',{status:sr.status,code:sd.error?.code,subcode:sd.error?.error_subcode,type:sd.error?.type,fbtrace_id:sd.error?.fbtrace_id});return json({error:metaErrorText(sd.error)},sr.status);}const id=sd.messages?.[0]?.id||null;if(env.MEDIA_BUCKET){try{await env.MEDIA_BUCKET.put(ud.id,await file.arrayBuffer(),{httpMetadata:{contentType:mime,contentDisposition:'inline'},customMetadata:{filename:String(file.name||kind).slice(0,180)}});}catch(archiveError){console.warn('KAYEN R2 outgoing media archive failed',archiveError?.message||archiveError);}}await env.DB.prepare(`INSERT OR IGNORE INTO contacts(phone) VALUES(?)`).bind(to).run();await env.DB.prepare(`INSERT INTO messages(whatsapp_message_id,contact_phone,direction,message_type,message_text,status,media_id,media_filename) VALUES(?,?,'outbound',?,?,'sent',?,?)`).bind(id,to,kind,(file.name||kind)+(caption?' — '+caption:''),ud.id,file.name||null).run();return json({success:true,message_id:id,media_type:kind});}catch(e){console.error('Media send error',e);return json({error:'Impossible d’envoyer ce fichier.'},502);}}
+      try{const up=new FormData();up.append('messaging_product','whatsapp');up.append('file',file,file.name||'piece-jointe');const ur=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/media`,{method:'POST',headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`},body:up});const ud=await ur.json();if(!ur.ok||!ud.id){console.error('WhatsApp media upload rejected',{status:ur.status,code:ud.error?.code,subcode:ud.error?.error_subcode,type:ud.error?.type,fbtrace_id:ud.error?.fbtrace_id});return json({error:metaErrorText(ud.error)},ur.status||502);}const media={id:ud.id};if(['image','video','document'].includes(kind)&&caption)media.caption=caption;if(kind==='document')media.filename=file.name||'document';const sr=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/messages`,{method:'POST',headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to,type:kind,[kind]:media})});const sd=await sr.json();if(!sr.ok){console.error('WhatsApp media send rejected',{status:sr.status,code:sd.error?.code,subcode:sd.error?.error_subcode,type:sd.error?.type,fbtrace_id:sd.error?.fbtrace_id});return json({error:metaErrorText(sd.error)},sr.status);}const id=sd.messages?.[0]?.id||null;await env.DB.prepare(`INSERT OR IGNORE INTO contacts(phone) VALUES(?)`).bind(to).run();await env.DB.prepare(`INSERT INTO messages(whatsapp_message_id,contact_phone,direction,message_type,message_text,status,media_id) VALUES(?,?,'outbound',?,?,'sent',?)`).bind(id,to,kind,(file.name||kind)+(caption?' — '+caption:''),ud.id).run();return json({success:true,message_id:id,media_type:kind});}catch(e){console.error('Media send error',e);return json({error:'Impossible d’envoyer ce fichier.'},502);}}
     return json({error:'API route not found.'},404);
   }
 };
