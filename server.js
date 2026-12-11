@@ -80,7 +80,7 @@ const PAGE = `<!DOCTYPE html>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--canvas);color:var(--ink)}button,input{font:inherit}button{cursor:pointer;transition:.18s ease}button:disabled{opacity:.5;cursor:not-allowed}
 #login{max-width:410px;margin:12vh auto;background:white;padding:34px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}h1{margin:0 0 8px;color:var(--brown-dark);letter-spacing:.08em;font-size:27px}.muted{color:var(--muted);font-size:14px}#login input{width:100%;padding:14px;border:1px solid var(--line);border-radius:10px;margin:18px 0 12px;outline-color:var(--brown)}.primary{background:var(--brown);color:white;border:0;border-radius:10px;padding:12px 18px;font-weight:650}.primary:hover{background:var(--brown-dark)}#login button{width:100%}#error{color:#b64035;margin-top:12px;font-size:14px}
 #app{display:none;height:100vh;max-height:100vh;padding:16px;gap:14px;grid-template-rows:64px 1fr}header{background:var(--paper);border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;box-shadow:var(--shadow)}header h2{margin:0;font-size:19px;letter-spacing:.11em;color:var(--brown-dark)}.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:3px}header button{background:white;color:var(--brown-dark);border:1px solid var(--line);padding:9px 13px;border-radius:9px}
-.layout{min-height:0;display:grid;grid-template-columns:310px minmax(320px,1fr) 245px;gap:14px}.sidebar,.chat,.profile{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}.sidebar{display:flex;flex-direction:column}.side-head{padding:19px 17px 14px;border-bottom:1px solid var(--line)}.side-head-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.side-title{font-size:12px;font-weight:750;letter-spacing:.12em;color:var(--muted)}.count{font-size:11px;background:var(--sand);color:var(--brown-dark);padding:4px 8px;border-radius:20px}.search-wrap{position:relative}.search-wrap input{width:100%;padding:11px 12px 11px 34px;border:1px solid var(--line);background:#faf9f7;border-radius:10px;outline-color:var(--brown);font-size:13px}.search-wrap:before{content:'⌕';position:absolute;left:12px;top:5px;color:var(--muted);font-size:22px}.filter-row{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}.filter-chip{border:1px solid var(--line);background:white;color:var(--muted);padding:6px 9px;border-radius:20px;font-size:11px}.filter-chip.active{background:var(--sand);color:var(--brown-dark);border-color:#e4d7c8}.contact-list{overflow:auto;flex:1}.contact{padding:14px 15px;border-bottom:1px solid #f1eee9;cursor:pointer;display:flex;gap:11px;align-items:center}.contact:hover,.contact.active{background:#f8f5f1}.avatar{width:38px;height:38px;border-radius:50%;background:var(--sand);color:var(--brown-dark);display:grid;place-items:center;font-weight:750;font-size:13px;flex:none}.contact-copy{min-width:0;flex:1}.contact strong{display:block;margin-bottom:5px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.contact small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chat{display:flex;flex-direction:column;min-width:0}.chat-title{padding:15px 20px;background:#fff;border-bottom:1px solid var(--line);font-weight:700;min-height:69px;display:flex;align-items:center;gap:11px}.chat-title .title-meta{font-size:11px;color:var(--muted);font-weight:400;margin-top:3px}#messages{flex:1;overflow:auto;padding:22px;background:#f7f6f3}.bubble{max-width:72%;padding:12px 14px;border-radius:14px;margin:9px 0;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 8px #00008;font-size:13px;line-height:1.5}.inbound{background:white;margin-right:auto;border:1px solid #f0ede8;border-bottom-left-radius:4px}.outbound{background:var(--green);margin-left:auto;border-bottom-right-radius:4px}.bubble small{display:block;color:#758174;font-size:10px;margin-top:7px}.composer{display:flex;gap:10px;padding:14px;background:white;border-top:1px solid var(--line)}.composer input{flex:1;min-width:0;border:1px solid var(--line);border-radius:24px;padding:12px 16px;outline-color:var(--brown);background:#faf9f7;font-size:13px}.composer button{border-radius:24px;padding:0 20px}#notice{padding:7px 16px;color:var(--muted);font-size:11px;background:white}.profile{padding:19px 15px}.profile h3{font-size:11px;letter-spacing:.12em;color:var(--muted);margin:0 0 18px}.profile-card{text-align:center;padding:10px 0 18px;border-bottom:1px solid var(--line)}.profile-avatar{width:58px;height:58px;border-radius:50%;margin:0 auto 10px;background:var(--sand);display:grid;place-items:center;color:var(--brown-dark);font-size:19px;font-weight:750}.profile-card strong{display:block;font-size:13px}.profile-card small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.profile-section{padding:16px 0;border-bottom:1px solid var(--line)}.profile-label{font-size:10px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:7px}.profile-value{font-size:12px;overflow-wrap:anywhere}.empty{padding:25px;color:var(--muted);text-align:center;font-size:13px}
+.layout{min-height:0;display:grid;grid-template-columns:310px minmax(320px,1fr) 245px;gap:14px}.sidebar,.chat,.profile{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}.sidebar{display:flex;flex-direction:column}.side-head{padding:19px 17px 14px;border-bottom:1px solid var(--line)}.side-head-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.side-title{font-size:12px;font-weight:750;letter-spacing:.12em;color:var(--muted)}.count{font-size:11px;background:var(--sand);color:var(--brown-dark);padding:4px 8px;border-radius:20px}.search-wrap{position:relative}.search-wrap input{width:100%;padding:11px 12px 11px 34px;border:1px solid var(--line);background:#faf9f7;border-radius:10px;outline-color:var(--brown);font-size:13px}.search-wrap:before{content:'⌕';position:absolute;left:12px;top:5px;color:var(--muted);font-size:22px}.filter-row{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}.filter-chip{border:1px solid var(--line);background:white;color:var(--muted);padding:6px 9px;border-radius:20px;font-size:11px}.filter-chip.active{background:var(--sand);color:var(--brown-dark);border-color:#e4d7c8}.contact-list{overflow:auto;flex:1}.contact{padding:14px 15px;border-bottom:1px solid #f1eee9;cursor:pointer;display:flex;gap:11px;align-items:center}.contact:hover,.contact.active{background:#f8f5f1}.avatar{width:38px;height:38px;border-radius:50%;background:var(--sand);color:var(--brown-dark);display:grid;place-items:center;font-weight:750;font-size:13px;flex:none}.contact-copy{min-width:0;flex:1}.contact strong{display:block;margin-bottom:5px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.contact small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chat{display:flex;flex-direction:column;min-width:0}.chat-title{padding:15px 20px;background:#fff;border-bottom:1px solid var(--line);font-weight:700;min-height:69px;display:flex;align-items:center;gap:11px}.chat-title .title-meta{font-size:11px;color:var(--muted);font-weight:400;margin-top:3px}#messages{flex:1;overflow:auto;padding:22px;background:#f7f6f3}.bubble{max-width:72%;padding:12px 14px;border-radius:14px;margin:9px 0;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 8px #00008;font-size:13px;line-height:1.5}.inbound{background:white;margin-right:auto;border:1px solid #f0ede8;border-bottom-left-radius:4px}.outbound{background:var(--green);margin-left:auto;border-bottom-right-radius:4px}.bubble small{display:block;color:#758174;font-size:10px;margin-top:7px}.composer{display:flex;gap:10px;padding:14px;background:white;border-top:1px solid var(--line);align-items:center}.attach-btn{width:42px;height:42px;flex:none;border:1px solid var(--line);border-radius:50%;background:#faf9f7;color:var(--brown-dark);font-size:22px}.attach-btn:hover{background:var(--sand)}#fileInput{display:none}#fileName{font-size:11px;color:var(--muted);padding:0 14px;background:white}.composer input{flex:1;min-width:0;border:1px solid var(--line);border-radius:24px;padding:12px 16px;outline-color:var(--brown);background:#faf9f7;font-size:13px}.composer button{border-radius:24px;padding:0 20px}#notice{padding:7px 16px;color:var(--muted);font-size:11px;background:white}.profile{padding:19px 15px}.profile h3{font-size:11px;letter-spacing:.12em;color:var(--muted);margin:0 0 18px}.profile-card{text-align:center;padding:10px 0 18px;border-bottom:1px solid var(--line)}.profile-avatar{width:58px;height:58px;border-radius:50%;margin:0 auto 10px;background:var(--sand);display:grid;place-items:center;color:var(--brown-dark);font-size:19px;font-weight:750}.profile-card strong{display:block;font-size:13px}.profile-card small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.profile-section{padding:16px 0;border-bottom:1px solid var(--line)}.profile-label{font-size:10px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:7px}.profile-value{font-size:12px;overflow-wrap:anywhere}.empty{padding:25px;color:var(--muted);text-align:center;font-size:13px}
 @media(max-width:1050px){.layout{grid-template-columns:270px minmax(300px,1fr)}.profile{display:none}}@media(max-width:700px){#app{padding:7px;gap:7px}.layout{grid-template-columns:105px minmax(0,1fr);gap:7px}.side-head{padding:12px 8px}.side-title{font-size:10px}.search-wrap input{padding:8px 5px 8px 25px;font-size:10px}.search-wrap:before{left:8px}.filter-row{display:none}.contact{padding:10px 6px;gap:5px}.avatar{width:29px;height:29px;font-size:10px}.contact strong{font-size:10px}.contact small{font-size:9px}.chat-title{padding:12px;font-size:13px}.bubble{max-width:90%}.composer{padding:9px;gap:6px}.composer button{padding:0 12px}}
 </style>
 </head>
@@ -110,8 +110,11 @@ const PAGE = `<!DOCTYPE html>
 <div class="chat-title" id="chatTitle">Sélectionne une conversation</div>
 <div id="messages"><div class="empty">Tes messages apparaîtront ici.</div></div>
 <div id="notice">Messagerie connectée à WhatsApp Cloud API</div>
+<div id="fileName"></div>
 <form class="composer" id="sendForm">
-<input id="messageInput" placeholder="Écrire un message..." autocomplete="off" disabled>
+<button class="attach-btn" id="attachButton" type="button" title="Joindre une photo ou un document" disabled>＋</button>
+<input id="fileInput" type="file" accept="image/*,video/mp4,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv">
+<input id="messageInput" placeholder="Écrire un message ou ajouter une légende..." autocomplete="off" disabled>
 <button class="primary" id="sendButton" disabled>Envoyer</button>
 </form>
 </main>
@@ -131,13 +134,9 @@ function escapeHtml(value) {
 }
 
 async function api(url, options = {}) {
- const response = await fetch(url, {
-  ...options,
-  headers: {
-   "Content-Type":"application/json",
-   ...(options.headers || {})
-  }
- });
+ const headers = { ...(options.headers || {}) };
+ if (!(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
+ const response = await fetch(url, { ...options, headers });
  const data = await response.json().catch(() => ({}));
  if (!response.ok) throw new Error(data.error || "Une erreur est survenue.");
  return data;
@@ -221,6 +220,7 @@ async function selectContact(phone) {
  $("profileAvatar").textContent = phone.slice(-1);
  $("messageInput").disabled = false;
  $("sendButton").disabled = false;
+ $("attachButton").disabled = false;
  await loadContacts();
  await loadMessages(phone);
 }
@@ -242,25 +242,44 @@ async function loadMessages(phone) {
  }
 }
 
+$("attachButton").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", () => {
+ const file = $("fileInput").files?.[0];
+ $("fileName").textContent = file ? "Fichier prêt : " + file.name : "";
+});
+
 $("sendForm").addEventListener("submit", async (event) => {
  event.preventDefault();
  if (!selectedPhone) return;
  const message = $("messageInput").value.trim();
- if (!message) return;
+ const file = $("fileInput").files?.[0];
+ if (!message && !file) return;
  $("sendButton").disabled = true;
+ $("attachButton").disabled = true;
  try {
-  await api("/api/send", {
-   method:"POST",
-   body:JSON.stringify({to:selectedPhone,message})
-  });
+  if (file) {
+   const form = new FormData();
+   form.append("to", selectedPhone);
+   form.append("caption", message);
+   form.append("file", file);
+   await api("/api/send-media", {method:"POST", body:form});
+   $("fileInput").value = "";
+   $("fileName").textContent = "";
+  } else {
+   await api("/api/send", {
+    method:"POST",
+    body:JSON.stringify({to:selectedPhone,message})
+   });
+  }
   $("messageInput").value = "";
   await loadMessages(selectedPhone);
   await loadContacts();
-  $("notice").textContent = "Message envoyé.";
+  $("notice").textContent = file ? "Fichier envoyé sur WhatsApp." : "Message envoyé.";
  } catch (error) {
   $("notice").textContent = error.message;
  } finally {
   $("sendButton").disabled = false;
+  $("attachButton").disabled = !selectedPhone;
  }
 });
 
@@ -452,6 +471,68 @@ export default {
         ).bind(phone).all();
 
         return json({ messages: result.results || [] });
+      }
+
+      if (path === "/api/send-media" && method === "POST") {
+        if (!env.WHATSAPP_TOKEN || !env.PHONE_NUMBER_ID) {
+          return json({ error: "WhatsApp credentials are not configured." }, 500);
+        }
+        let form;
+        try { form = await request.formData(); }
+        catch { return json({ error: "Formulaire de fichier invalide." }, 400); }
+        const to = String(form.get("to") || "").replace(/\D/g, "");
+        const caption = String(form.get("caption") || "").trim();
+        const file = form.get("file");
+        if (!to || !file || typeof file.arrayBuffer !== "function") {
+          return json({ error: "Destinataire et fichier obligatoires." }, 400);
+        }
+        if (file.size > 16 * 1024 * 1024) {
+          return json({ error: "Fichier trop volumineux (maximum 16 Mo pour cet envoi)." }, 413);
+        }
+        const mime = file.type || "application/octet-stream";
+        const kind = mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "audio" : "document";
+        const allowed = kind === "image" ? ["image/jpeg","image/png"] : kind === "video" ? ["video/mp4"] : kind === "audio" ? ["audio/aac","audio/mp4","audio/mpeg","audio/amr","audio/ogg"] : ["application/pdf","text/plain","text/csv","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation"];
+        if (!allowed.includes(mime)) {
+          return json({ error: "Format non pris en charge. Utilise JPG, PNG, MP4, PDF ou un document Office courant." }, 415);
+        }
+        try {
+          const upload = new FormData();
+          upload.append("messaging_product", "whatsapp");
+          upload.append("file", file, file.name || "piece-jointe");
+          const uploadResponse = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/media`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}` },
+            body: upload
+          });
+          const uploadData = await uploadResponse.json();
+          if (!uploadResponse.ok || !uploadData.id) {
+            console.error("WhatsApp media upload error:", uploadData);
+            return json({ error: uploadData.error?.message || "Impossible de téléverser le fichier vers WhatsApp." }, uploadResponse.status || 502);
+          }
+          const mediaContent = { id: uploadData.id };
+          if (kind === "image" || kind === "video" || kind === "document") {
+            if (caption) mediaContent.caption = caption;
+            if (kind === "document") mediaContent.filename = file.name || "document";
+          }
+          const sendResponse = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/messages`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to, type: kind, [kind]: mediaContent })
+          });
+          const sendData = await sendResponse.json();
+          if (!sendResponse.ok) {
+            console.error("WhatsApp media send error:", sendData);
+            return json({ error: sendData.error?.message || "Échec de l'envoi du fichier WhatsApp." }, sendResponse.status);
+          }
+          const messageId = sendData.messages?.[0]?.id || null;
+          const label = caption ? `${file.name || kind} — ${caption}` : (file.name || `[${kind}]`);
+          await env.DB.prepare(`INSERT OR IGNORE INTO contacts (phone) VALUES (?)`).bind(to).run();
+          await env.DB.prepare(`INSERT INTO messages (whatsapp_message_id, contact_phone, direction, message_type, message_text, status) VALUES (?, ?, 'outbound', ?, ?, 'sent')`).bind(messageId, to, kind, label).run();
+          return json({ success: true, message_id: messageId, media_type: kind });
+        } catch (error) {
+          console.error("WhatsApp media error:", error);
+          return json({ error: "Impossible d'envoyer le fichier. Réessaie avec un JPG, PNG ou PDF." }, 502);
+        }
       }
 
       if (path === "/api/send" && method === "POST") {
