@@ -253,7 +253,7 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif!important;font-size:14px}
 <button class="nav active" data-view="dashboard"><span class="ico">▦</span>Vue générale</button><button class="nav" data-view="inbox"><span class="ico">☏</span>Messagerie</button><button class="nav" data-view="contacts"><span class="ico">♙</span>Contacts</button><button class="nav" data-view="replies"><span class="ico">⚡</span>Réponses rapides</button><button class="nav" data-view="automation"><span class="ico">✧</span>Automatisations</button><button class="nav" data-view="labels"><span class="ico">◇</span>Étiquettes</button><div class="rail-bottom"><button class="nav" data-view="settings"><span class="ico">⚙</span>Paramètres</button><button class="nav" id="logout"><span class="ico">↪</span>Déconnexion</button></div></aside>
 <main class="main"><header class="topbar card"><div><h1 id="pageTitle">Vue générale</h1><p id="pageSubtitle">Suivez votre activité commerciale en un seul endroit.</p></div><div class="top-actions"><span class="pill">● Connecté à WhatsApp</span><div class="profile-mini"><div class="avatar" id="appProfileAvatar">K</div></div><button class="primary" id="newContactTop">＋ Nouveau contact</button></div></header>
 <section class="view active" id="view-dashboard"><div class="stats"><div class="stat card"><span class="symbol">♙</span><small>Contacts enregistrés</small><strong id="statContacts">0</strong></div><div class="stat card"><span class="symbol">☏</span><small>Conversations</small><strong id="statConversations">0</strong></div><div class="stat card"><span class="symbol">↙</span><small>Messages reçus</small><strong id="statInbound">0</strong></div><div class="stat card"><span class="symbol">↗</span><small>Messages envoyés</small><strong id="statOutbound">0</strong></div></div><div class="dashboard-grid"><div class="panel card"><h3>Activité des messages</h3><div id="activityBars"></div></div><div class="panel card"><h3>Accès rapide</h3><p class="muted small">Gérez vos clients et vos échanges depuis les différents espaces KAYEN.</p><button class="secondary" data-go="inbox">Ouvrir la messagerie →</button><p><button class="secondary" data-go="contacts">Gérer les contacts →</button></p><p><button class="secondary" data-go="replies">Configurer les réponses rapides →</button></p></div></div></section>
-<section class="view" id="view-inbox"><div class="inbox-grid"><aside class="inbox-list card"><div class="section-head"><h3>CONVERSATIONS <span class="pill" id="contactCount">0</span></h3><input class="field" id="contactSearch" placeholder="Rechercher un client..."></div><div class="contact-list" id="conversationList"><div class="empty">Chargement...</div></div></aside><section class="conversation card"><div class="conversation-head" id="chatTitle"><div class="chat-person"><div class="avatar">K</div><div><b>Choisir une conversation</b><small>Vos échanges WhatsApp</small></div></div><div class="chat-head-actions"><button type="button" class="secondary" id="clientInfoButton" aria-expanded="false" title="Afficher ou masquer les informations client">ⓘ Informations</button></div></div><div id="messages"><div class="empty">Sélectionnez un client pour afficher les messages.</div></div><div class="reply-preview" id="replyPreview" hidden><div><b>Réponse à un message</b><small id="replyPreviewText"></small></div><button type="button" class="secondary" id="cancelReply" title="Annuler la réponse">✕</button></div><div class="attachment-preview" id="attachmentPreview" aria-live="polite"></div><div class="composer-wrap"><div id="windowStatus" class="notice" role="status">Sélectionnez une conversation.</div><div class="emoji-panel" id="emojiPanel"></div><div class="attach-menu" id="attachMenu" role="menu"><button type="button" data-file-kind="media"><span class="menu-ico">🖼️</span>Photos et vidéos</button><button type="button" data-file-kind="document"><span class="menu-ico">📄</span>Documents</button><button type="button" data-file-kind="audio"><span class="menu-ico">🎵</span>Fichiers audio</button><button type="button" id="recordButton" class="record-menu-item" disabled><span class="menu-ico">🎙️</span>Enregistrer un vocal</button></div><div class="composer"><button class="iconbtn" id="emojiButton" title="Émojis" disabled>😊</button><button class="iconbtn" id="attachButton" title="Ajouter une pièce jointe" aria-expanded="false" disabled>＋</button><input id="fileInput" type="file" multiple accept="image/jpeg,image/png,video/mp4,audio/aac,audio/mp4,audio/mpeg,audio/amr,audio/ogg,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"><textarea id="messageInput" rows="2" placeholder="Écrire un message..." disabled aria-label="Votre message"></textarea><button type="button" class="secondary" id="templateButton" disabled title="Envoyer un modèle WhatsApp approuvé">Modèle</button><button class="primary" id="sendButton" disabled>Envoyer</button></div></div><div class="notice" id="notice">Les messages sont synchronisés avec WhatsApp Cloud API.</div></section><aside class="client-panel card"><div class="client-top"><div class="avatar contact-profile-avatar" id="profileAvatar">K</div><b id="profileName">Fiche client</b><small class="muted" id="profilePhone">Sélectionnez un contact</small><input id="contactPhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="secondary small" id="contactPhotoButton" style="margin-top:12px">＋ Ajouter / modifier la photo</button><div class="small muted" style="margin-top:6px">Photo enregistrée dans ce navigateur</div></div><div class="client-block"><h4>INFORMATIONS CLIENT</h4><label>Nom</label><input id="detailName" placeholder="Nom du client"><label>Email</label><input id="detailEmail" placeholder="email@exemple.com"><label>Entreprise</label><input id="detailCompany" placeholder="Entreprise"><label>Adresse</label><input id="detailAddress" placeholder="Adresse"><label>Statut</label><select id="detailStatus"><option>Nouveau</option><option>À suivre</option><option>Client</option><option>Important</option><option>Fermé</option></select><button class="primary" style="width:100%;margin-top:10px" id="saveDetails">Enregistrer</button><button class="secondary" style="width:100%;margin-top:7px" id="favoriteButton">☆ Ajouter aux favoris</button></div><div class="client-block"><h4>ÉTIQUETTES</h4><div id="contactTags"></div><select id="assignLabel"><option value="">Ajouter une étiquette...</option></select></div><div class="client-block"><h4>NOTES PRIVÉES</h4><textarea class="field" id="noteInput" placeholder="Ajouter une note interne..."></textarea><button class="secondary" id="addNote" style="width:100%;margin-top:7px">Ajouter la note</button><div id="notesList"></div></div></aside></div></section>
+<section class="view" id="view-inbox"><div class="inbox-grid"><aside class="inbox-list card"><div class="section-head"><h3>CONVERSATIONS <span class="pill" id="contactCount">0</span></h3><input class="field" id="contactSearch" placeholder="Rechercher un client..."></div><div class="contact-list" id="conversationList"><div class="empty">Chargement...</div></div></aside><section class="conversation card"><div class="conversation-head" id="chatTitle"><div class="chat-person"><div class="avatar">K</div><div><b>Choisir une conversation</b><small>Vos échanges WhatsApp</small></div></div><div class="chat-head-actions"><button type="button" class="secondary" id="clientInfoButton" aria-expanded="false" title="Afficher ou masquer les informations client">ⓘ Informations</button></div></div><div id="messages"><div class="empty">Sélectionnez un client pour afficher les messages.</div></div><div class="reply-preview" id="replyPreview" hidden><div><b>Réponse à un message</b><small id="replyPreviewText"></small></div><button type="button" class="secondary" id="cancelReply" title="Annuler la réponse">✕</button></div><div class="attachment-preview" id="attachmentPreview" aria-live="polite"></div><div class="composer-wrap"><div class="emoji-panel" id="emojiPanel"></div><div class="attach-menu" id="attachMenu" role="menu"><button type="button" data-file-kind="media"><span class="menu-ico">🖼️</span>Photos et vidéos</button><button type="button" data-file-kind="document"><span class="menu-ico">📄</span>Documents</button><button type="button" data-file-kind="audio"><span class="menu-ico">🎵</span>Fichiers audio</button><button type="button" id="recordButton" class="record-menu-item" disabled><span class="menu-ico">🎙️</span>Enregistrer un vocal</button></div><div class="composer"><button class="iconbtn" id="emojiButton" title="Émojis" disabled>😊</button><button class="iconbtn" id="attachButton" title="Ajouter une pièce jointe" aria-expanded="false" disabled>＋</button><input id="fileInput" type="file" multiple accept="image/jpeg,image/png,video/mp4,audio/aac,audio/mp4,audio/mpeg,audio/amr,audio/ogg,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"><textarea id="messageInput" rows="2" placeholder="Écrire un message..." disabled aria-label="Votre message"></textarea><button type="button" class="secondary" id="templateButton" disabled title="Envoyer un modèle WhatsApp approuvé">Modèle</button><button class="primary" id="sendButton" disabled>Envoyer</button></div></div><div class="notice" id="notice">Réception continue 24 h/24. Les messages libres et médias sortants suivent la fenêtre Meta de 24 h ; hors fenêtre, utilisez un modèle approuvé.</div></section><aside class="client-panel card"><div class="client-top"><div class="avatar contact-profile-avatar" id="profileAvatar">K</div><b id="profileName">Fiche client</b><small class="muted" id="profilePhone">Sélectionnez un contact</small><input id="contactPhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="secondary small" id="contactPhotoButton" style="margin-top:12px">＋ Ajouter / modifier la photo</button><div class="small muted" style="margin-top:6px">Photo enregistrée dans ce navigateur</div></div><div class="client-block"><h4>INFORMATIONS CLIENT</h4><label>Nom</label><input id="detailName" placeholder="Nom du client"><label>Email</label><input id="detailEmail" placeholder="email@exemple.com"><label>Entreprise</label><input id="detailCompany" placeholder="Entreprise"><label>Adresse</label><input id="detailAddress" placeholder="Adresse"><label>Statut</label><select id="detailStatus"><option>Nouveau</option><option>À suivre</option><option>Client</option><option>Important</option><option>Fermé</option></select><button class="primary" style="width:100%;margin-top:10px" id="saveDetails">Enregistrer</button><button class="secondary" style="width:100%;margin-top:7px" id="favoriteButton">☆ Ajouter aux favoris</button></div><div class="client-block"><h4>ÉTIQUETTES</h4><div id="contactTags"></div><select id="assignLabel"><option value="">Ajouter une étiquette...</option></select></div><div class="client-block"><h4>NOTES PRIVÉES</h4><textarea class="field" id="noteInput" placeholder="Ajouter une note interne..."></textarea><button class="secondary" id="addNote" style="width:100%;margin-top:7px">Ajouter la note</button><div id="notesList"></div></div></aside></div></section>
 <section class="view" id="view-contacts"><div class="toolbar"><input class="field" id="directorySearch" placeholder="Rechercher nom ou téléphone..."><button class="primary" id="newContact">＋ Ajouter un contact</button></div><div class="card table-wrap"><table class="data-table"><thead><tr><th>Nom</th><th>Téléphone</th><th>Email</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="directoryBody"></tbody></table></div></section>
 <section class="view" id="view-replies"><div class="toolbar"><p class="muted">Enregistrez les textes que vous utilisez souvent pour les insérer rapidement dans vos conversations.</p><button class="primary" id="newReply">＋ Nouvelle réponse</button></div><div class="quick-grid" id="replyList"></div></section>
 <section class="view" id="view-automation"><div class="settings-grid"><div class="panel card"><h3>Message de bienvenue</h3><p class="muted small">Envoyé automatiquement à un client qui vous écrit pour la première fois. Respecte les règles de la fenêtre de service WhatsApp.</p><textarea class="field" id="welcomeText" placeholder="Bonjour et bienvenue chez KAYEN ! Comment pouvons-nous vous aider ?"></textarea><label class="small"><input type="checkbox" id="welcomeEnabled"> Activer le message de bienvenue</label></div><div class="panel card"><h3>Message d'absence</h3><p class="muted small">Réponse automatique lorsque vous êtes absent. Le message est envoyé aux nouveaux messages entrants pendant l'activation.</p><textarea class="field" id="awayText" placeholder="Merci pour votre message. Nous vous répondrons dès que possible."></textarea><label class="small"><input type="checkbox" id="awayEnabled"> Activer le message d'absence</label></div></div><div style="margin-top:12px"><button class="primary" id="saveAutomation">Enregistrer les automatisations</button></div><p class="notice" id="automationNotice">Les messages automatiques ne peuvent être envoyés que si les règles et fenêtres de messagerie WhatsApp le permettent.</p></section>
@@ -262,7 +262,7 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif!important;font-size:14px}
 </main></section>
 <div class="modal-backdrop" id="modal"><div class="modal card"><h3 id="modalTitle">Ajouter</h3><div id="modalBody"></div><div class="modal-actions"><button class="secondary" id="modalCancel">Annuler</button><button class="primary" id="modalSave">Enregistrer</button></div></div></div>
 <script>
-const $=id=>document.getElementById(id);let selectedPhone=null,contacts=[],labels=[],replies=[],refreshTimer=null,modalAction=null,customerWindowOpen=false,waTemplates=[];
+const $=id=>document.getElementById(id);let selectedPhone=null,contacts=[],labels=[],replies=[],refreshTimer=null,modalAction=null;
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function api(url,opt={}){const h={...(opt.headers||{})};if(!(opt.body instanceof FormData))h['Content-Type']='application/json';const r=await fetch(url,{...opt,headers:h});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Une erreur est survenue.');return d;}
 function contactPhotos(){try{return JSON.parse(localStorage.getItem('kayen_contact_photos')||'{}')}catch{return {}}}
@@ -272,24 +272,43 @@ $('contactPhotoButton').addEventListener('click',()=>$('contactPhotoInput').clic
 $('contactPhotoInput').addEventListener('change',async()=>{const file=$('contactPhotoInput').files?.[0];if(!file||!selectedPhone)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)){alert('Choisissez une image JPG, PNG ou WebP.');return;}if(file.size>8*1024*1024){alert('Image trop volumineuse (8 Mo maximum).');return;}try{const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=data});const c=document.createElement('canvas');c.width=c.height=384;const ctx=c.getContext('2d'),scale=Math.max(384/img.width,384/img.height),w=img.width*scale,h=img.height*scale;ctx.drawImage(img,(384-w)/2,(384-h)/2,w,h);const photos=contactPhotos();photos[selectedPhone]=c.toDataURL('image/jpeg',.84);localStorage.setItem('kayen_contact_photos',JSON.stringify(photos));paintContactAvatar(selectedPhone,$('profileName').textContent);renderConversationList();$('contactPhotoInput').value='';notify('Photo du contact enregistrée sur cet ordinateur.');}catch(e){alert('Impossible de traiter cette photo.');}});
 
 function notify(t){$('notice').textContent=t;}
+let windowStatusTimer=null,lastWindowNotice='';
+function formatWindowRemaining(seconds){const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60);return h>0?(h+' h '+m+' min'):(m+' min');}
+async function updateWindowStatus(phone=selectedPhone){
+  if(!phone)return;
+  try{
+    const d=await api('/api/window-status?phone='+encodeURIComponent(phone));
+    if(selectedPhone!==phone)return;
+    if(d.open){
+      $('messageInput').disabled=false;$('sendButton').disabled=false;$('attachButton').disabled=false;
+      const msg='Fenêtre de réponse libre ouverte · environ '+formatWindowRemaining(d.remaining_seconds)+' restantes. Réception active 24 h/24.';
+      $('notice').textContent=msg;$('templateButton').textContent='Modèle';$('templateButton').classList.remove('primary');$('templateButton').classList.add('secondary');lastWindowNotice='open';
+    }else{
+      $('messageInput').disabled=true;$('sendButton').disabled=true;$('attachButton').disabled=true;
+      $('notice').textContent='Fenêtre de réponse libre fermée (limite Meta de 24 h). Réception toujours active. Cliquez sur « Choisir un modèle » pour envoyer un modèle approuvé ; le client doit répondre pour rouvrir la fenêtre.';$('templateButton').textContent='Choisir un modèle';$('templateButton').classList.remove('secondary');$('templateButton').classList.add('primary');
+      if(lastWindowNotice!=='closed')notify('La fenêtre de 24 h est fermée. Les modèles WhatsApp approuvés sont proposés via « Modèle ». La réception reste active.');
+      lastWindowNotice='closed';
+    }
+  }catch(e){console.warn('État fenêtre WhatsApp:',e.message);}
+}
 function toggleClientPanel(){const grid=document.querySelector('.inbox-grid');grid.classList.toggle('show-client-panel');const open=grid.classList.contains('show-client-panel');$('clientInfoButton')?.setAttribute('aria-expanded',String(open));}
 $('clientInfoButton').addEventListener('click',toggleClientPanel);
 
 function go(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.nav[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===view));const titles={dashboard:['Vue générale','Suivez votre activité commerciale en un seul endroit.'],inbox:['Messagerie','Gérez vos conversations WhatsApp.'],contacts:['Contacts','Votre carnet de clients KAYEN.'],replies:['Réponses rapides','Gagnez du temps avec vos messages favoris.'],automation:['Automatisations','Configurez vos messages automatiques.'],labels:['Étiquettes','Organisez votre clientèle.'],settings:['Paramètres','Configuration de votre espace.']};$('pageTitle').textContent=titles[view][0];$('pageSubtitle').textContent=titles[view][1];if(view==='contacts')loadDirectory();if(view==='replies')loadReplies();if(view==='labels')loadLabels();if(view==='automation')loadAutomation();}
 document.querySelectorAll('.nav[data-view]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.view)));document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
-function showApp(){$('login').style.display='none';$('app').style.display='grid';go('dashboard');refreshAll();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{refreshAll();if(selectedPhone){loadMessages(selectedPhone);refreshCustomerWindow(selectedPhone);}},10000);}
+function showApp(){$('login').style.display='none';$('app').style.display='grid';go('dashboard');refreshAll();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{refreshAll();if(selectedPhone){loadMessages(selectedPhone);updateWindowStatus(selectedPhone);}},10000);}
 async function checkLogin(){try{await api('/api/me');showApp();}catch{$('login').style.display='block';$('app').style.display='none';}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('error').textContent='';try{await api('/api/login',{method:'POST',body:JSON.stringify({password:$('password').value})});$('password').value='';showApp();}catch(x){$('error').textContent=x.message;}});
-$('logout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST'});}catch{}if(refreshTimer)clearInterval(refreshTimer);selectedPhone=null;$('app').style.display='none';$('login').style.display='block';});
+$('logout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST'});}catch{}if(refreshTimer)clearInterval(refreshTimer);if(windowStatusTimer)clearInterval(windowStatusTimer);selectedPhone=null;$('app').style.display='none';$('login').style.display='block';});
 async function refreshAll(){await Promise.all([loadContacts(),loadDashboard(),loadLabels(),loadReplies()]);}
 async function loadContacts(){try{const d=await api('/api/contacts');contacts=d.contacts||[];$('contactCount').textContent=contacts.length;renderConversationList();}catch(e){notify(e.message);}}
 function renderConversationList(){const q=($('contactSearch').value||'').toLowerCase();const list=contacts.filter(c=>(c.name||'').toLowerCase().includes(q)||String(c.phone).includes(q));$('conversationList').innerHTML=list.length?list.map(c=>\`<div class="contact \${selectedPhone===c.phone?'active':''}" data-phone="\${esc(c.phone)}"><div class="avatar">\${contactAvatarHTML(c.phone,c.name)}</div><div class="contact-copy"><b>\${esc(c.name||c.phone)}</b><small>\${esc(c.last_message||c.phone)}</small></div></div>\`).join(''):'<div class="empty">Aucune conversation trouvée.</div>';document.querySelectorAll('#conversationList .contact').forEach(el=>el.addEventListener('click',()=>selectContact(el.dataset.phone)));}
 $('contactSearch').addEventListener('input',renderConversationList);
-async function selectContact(phone){if(selectedPhone!==phone){$('messageInput').value='';$('fileInput').value='';resizeMessageInput();clearPreview();clearReply();closeEmojiPanel();closeAttachMenu();}selectedPhone=phone;const c=contacts.find(x=>x.phone===phone)||{phone};$('chatTitle').innerHTML=\`<div class="chat-person"><div class="avatar">\${contactAvatarHTML(phone,c.name)}</div><div><b>\${esc(c.name||phone)}</b><small>\${esc(phone)}</small></div></div><div class="chat-head-actions"><button type="button" class="secondary" id="clientInfoButton" aria-expanded="false">ⓘ Informations</button></div>\`;$('clientInfoButton').addEventListener('click',toggleClientPanel);$('messageInput').disabled=false;$('sendButton').disabled=false;$('templateButton').disabled=false;$('attachButton').disabled=false;await refreshCustomerWindow(phone);$('emojiButton').disabled=false;$('recordButton').disabled=false;$('profileName').textContent=c.name||phone;$('profilePhone').textContent=phone;paintContactAvatar(phone,c.name||phone);$('detailName').value=c.name||'';$('detailEmail').value=c.email||'';$('detailCompany').value=c.company||'';$('detailAddress').value=c.address||'';$('detailStatus').value=c.status||'Nouveau';$('favoriteButton').textContent=c.favorite?'★ Retirer des favoris':'☆ Ajouter aux favoris';await Promise.all([loadMessages(phone),loadNotes(phone),loadContactLabels(phone)]);renderConversationList();}
+async function selectContact(phone){if(selectedPhone!==phone){$('messageInput').value='';$('fileInput').value='';resizeMessageInput();clearPreview();clearReply();closeEmojiPanel();closeAttachMenu();}selectedPhone=phone;lastWindowNotice='';const c=contacts.find(x=>x.phone===phone)||{phone};$('chatTitle').innerHTML=\`<div class="chat-person"><div class="avatar">\${contactAvatarHTML(phone,c.name)}</div><div><b>\${esc(c.name||phone)}</b><small>\${esc(phone)}</small></div></div><div class="chat-head-actions"><button type="button" class="secondary" id="clientInfoButton" aria-expanded="false">ⓘ Informations</button></div>\`;$('clientInfoButton').addEventListener('click',toggleClientPanel);$('messageInput').disabled=false;$('sendButton').disabled=false;$('templateButton').disabled=false;$('attachButton').disabled=false;$('emojiButton').disabled=false;$('recordButton').disabled=false;$('profileName').textContent=c.name||phone;$('profilePhone').textContent=phone;paintContactAvatar(phone,c.name||phone);$('detailName').value=c.name||'';$('detailEmail').value=c.email||'';$('detailCompany').value=c.company||'';$('detailAddress').value=c.address||'';$('detailStatus').value=c.status||'Nouveau';$('favoriteButton').textContent=c.favorite?'★ Retirer des favoris':'☆ Ajouter aux favoris';await Promise.all([loadMessages(phone),loadNotes(phone),loadContactLabels(phone),updateWindowStatus(phone)]);if(windowStatusTimer)clearInterval(windowStatusTimer);windowStatusTimer=setInterval(()=>updateWindowStatus(phone),10000);renderConversationList();}
 let replyTarget=null;
 function clearReply(){replyTarget=null;$('replyPreview').hidden=true;$('replyPreviewText').textContent='';}
 $('cancelReply').addEventListener('click',clearReply);
-async function loadMessages(phone){try{let d=await api('/api/messages?phone='+encodeURIComponent(phone));let arr=d.messages||[];const unread=arr.some(m=>m.direction==='inbound'&&m.whatsapp_message_id&&m.status!=='read');if(unread){try{await api('/api/read',{method:'POST',body:JSON.stringify({phone})});d=await api('/api/messages?phone='+encodeURIComponent(phone));arr=d.messages||[];}catch(e){console.warn('Confirmation de lecture WhatsApp non envoyée:',e.message);}}$('messages').innerHTML=arr.length?arr.map(m=>{const tick=m.direction==='outbound'?(m.status==='read'?'✓✓':m.status==='delivered'?'✓✓':'✓'):'';const tickClass=m.status==='read'?'read-tick':'';const mediaUrl=m.media_id?'/api/media/'+encodeURIComponent(m.media_id):'';let body=esc(m.message_text||'['+m.message_type+']');if(mediaUrl&&m.message_type==='image')body='<a href="'+mediaUrl+'" target="_blank" rel="noopener"><img class="chat-media-image" src="'+mediaUrl+'" alt="Photo WhatsApp" loading="lazy"></a>'+(m.message_text?'<div>'+esc(m.message_text)+'</div>':'');else if(mediaUrl&&m.message_type==='video')body='<video class="chat-media-video" controls preload="metadata" src="'+mediaUrl+'"></video>'+(m.message_text?'<div>'+esc(m.message_text)+'</div>':'');else if(mediaUrl&&m.message_type==='audio')body='<audio class="chat-media-audio" controls preload="metadata" src="'+mediaUrl+'"></audio>';else if(mediaUrl&&m.message_type==='document')body='<a class="chat-media-document" href="'+mediaUrl+'" target="_blank" rel="noopener">📄 '+esc(m.message_text||'Ouvrir le document')+'</a>';const quoted=m.context_message_id?arr.find(x=>x.whatsapp_message_id===m.context_message_id):null;const quote=quoted?'<div class="quoted-message">↳ '+esc((quoted.message_text||'['+quoted.message_type+']').slice(0,180))+'</div>':'';return '<div class="bubble '+(m.direction==='outbound'?'out':'in')+'" data-message-row="'+m.id+'">'+quote+body+'<small>'+esc(m.created_at||'')+' '+(tick?'<span class="'+tickClass+'">'+tick+'</span>':'')+'</small><div class="bubble-actions"><button type="button" data-reply-message="'+m.id+'">Répondre</button><button type="button" data-forward-message="'+m.id+'">Transférer</button></div></div>'}).join(''):'<div class="empty">Aucun message pour ce contact.</div>';document.querySelectorAll('[data-reply-message]').forEach(b=>b.addEventListener('click',()=>{const m=arr.find(x=>x.id===Number(b.dataset.replyMessage));if(!m)return;replyTarget=m;$('replyPreviewText').textContent=(m.message_text||'['+m.message_type+']').slice(0,180);$('replyPreview').hidden=false;$('messageInput').focus();}));document.querySelectorAll('[data-forward-message]').forEach(b=>b.addEventListener('click',async()=>{const m=arr.find(x=>x.id===Number(b.dataset.forwardMessage));if(!m)return;const dest=prompt('Numéro WhatsApp du destinataire (avec indicatif pays, sans +) :');if(!dest)return;const clean=dest.replace(/\D/g,'');if(clean.length<8||clean.length>15){alert('Numéro invalide.');return;}if(!confirm('Renvoyer ce message à +'+clean+' ?'))return;try{await api('/api/forward',{method:'POST',body:JSON.stringify({message_id:m.id,to:clean})});notify('Message transféré à +'+clean+'.');await loadContacts();}catch(e){notify('Transfert impossible : '+e.message);}}));;$('messages').scrollTop=$('messages').scrollHeight;}catch(e){notify(e.message);}}
+async function loadMessages(phone){try{let d=await api('/api/messages?phone='+encodeURIComponent(phone));let arr=d.messages||[];const unread=arr.some(m=>m.direction==='inbound'&&m.whatsapp_message_id&&m.status!=='read');if(unread){try{await api('/api/read',{method:'POST',body:JSON.stringify({phone})});d=await api('/api/messages?phone='+encodeURIComponent(phone));arr=d.messages||[];}catch(e){console.warn('Confirmation de lecture WhatsApp non envoyée:',e.message);}}$('messages').innerHTML=arr.length?arr.map(m=>{const tick=m.direction==='outbound'?(m.status==='read'?'✓✓ Lu':m.status==='delivered'?'✓✓ Distribué':m.status==='sent'?'✓ Envoyé':m.status==='failed'?'Échec':'✓'):'';const tickClass=m.status==='read'?'read-tick':'';const mediaUrl=m.media_id?'/api/media/'+encodeURIComponent(m.media_id):'';let body=esc(m.message_text||'['+m.message_type+']');if(mediaUrl&&m.message_type==='image')body='<a href="'+mediaUrl+'" target="_blank" rel="noopener"><img class="chat-media-image" src="'+mediaUrl+'" alt="Photo WhatsApp" loading="lazy"></a>'+(m.message_text?'<div>'+esc(m.message_text)+'</div>':'');else if(mediaUrl&&m.message_type==='video')body='<video class="chat-media-video" controls preload="metadata" src="'+mediaUrl+'"></video>'+(m.message_text?'<div>'+esc(m.message_text)+'</div>':'');else if(mediaUrl&&m.message_type==='audio')body='<audio class="chat-media-audio" controls preload="metadata" src="'+mediaUrl+'"></audio>';else if(mediaUrl&&m.message_type==='document')body='<a class="chat-media-document" href="'+mediaUrl+'" target="_blank" rel="noopener">📄 '+esc(m.message_text||'Ouvrir le document')+'</a>';const quoted=m.context_message_id?arr.find(x=>x.whatsapp_message_id===m.context_message_id):null;const quote=quoted?'<div class="quoted-message">↳ '+esc((quoted.message_text||'['+quoted.message_type+']').slice(0,180))+'</div>':'';return '<div class="bubble '+(m.direction==='outbound'?'out':'in')+'" data-message-row="'+m.id+'">'+quote+body+'<small>'+esc(m.created_at||'')+' '+(tick?'<span class="'+tickClass+'">'+tick+'</span>':'')+'</small><div class="bubble-actions"><button type="button" data-reply-message="'+m.id+'">Répondre</button><button type="button" data-forward-message="'+m.id+'">Transférer</button></div></div>'}).join(''):'<div class="empty">Aucun message pour ce contact.</div>';document.querySelectorAll('[data-reply-message]').forEach(b=>b.addEventListener('click',()=>{const m=arr.find(x=>x.id===Number(b.dataset.replyMessage));if(!m)return;replyTarget=m;$('replyPreviewText').textContent=(m.message_text||'['+m.message_type+']').slice(0,180);$('replyPreview').hidden=false;$('messageInput').focus();}));document.querySelectorAll('[data-forward-message]').forEach(b=>b.addEventListener('click',async()=>{const m=arr.find(x=>x.id===Number(b.dataset.forwardMessage));if(!m)return;const dest=prompt('Numéro WhatsApp du destinataire (avec indicatif pays, sans +) :');if(!dest)return;const clean=dest.replace(/\D/g,'');if(clean.length<8||clean.length>15){alert('Numéro invalide.');return;}if(!confirm('Renvoyer ce message à +'+clean+' ?'))return;try{await api('/api/forward',{method:'POST',body:JSON.stringify({message_id:m.id,to:clean})});notify('Message transféré à +'+clean+'.');await loadContacts();}catch(e){notify('Transfert impossible : '+e.message);}}));;$('messages').scrollTop=$('messages').scrollHeight;}catch(e){notify(e.message);}}
 let previewUrls=[];
 function clearPreview(){previewUrls.forEach(u=>URL.revokeObjectURL(u));previewUrls=[];$('attachmentPreview').innerHTML='';$('attachmentPreview').classList.remove('visible');}
 function renderAttachmentPreview(){clearPreview();const files=Array.from($('fileInput').files||[]);if(!files.length)return;const box=$('attachmentPreview');box.classList.add('visible');let items='';files.forEach(file=>{const url=URL.createObjectURL(file);previewUrls.push(url);const mime=file.type||'';let visual='<div class="file-icon">📄</div>';if(mime.startsWith('image/'))visual='<img src="'+url+'" alt="Aperçu">';else if(mime.startsWith('video/'))visual='<video src="'+url+'" controls muted></video>';else if(mime.startsWith('audio/'))visual='<div class="file-icon">🎵</div>';const size=(file.size/1024/1024).toFixed(2)+' Mo';const audio=mime.startsWith('audio/')?'<audio controls src="'+url+'" style="width:190px;height:28px"></audio>':'';items+='<div class="preview-item">'+visual+'<div><b>'+esc(file.name)+'</b><small>'+esc(mime||'Document')+' · '+size+'</small>'+audio+'</div></div>';});box.innerHTML=items+'<div class="preview-hint">'+files.length+' fichier(s) prêt(s). Rien ne sera envoyé avant ton clic sur « Envoyer ».</div><div class="preview-actions"><button type="button" class="secondary danger" id="clearAttachments">Retirer les fichiers</button></div>';$('clearAttachments').addEventListener('click',()=>{$('fileInput').value='';clearPreview();});}
@@ -298,88 +317,37 @@ function resizeMessageInput(){const el=$('messageInput');el.style.height='auto';
 $('messageInput').addEventListener('input',resizeMessageInput);
 $('messageInput').addEventListener('keydown',e=>{if(e.key==='Escape'){closeEmojiPanel();return;}if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
 $('templateButton').addEventListener('click',sendTemplateMessage);
-async function refreshCustomerWindow(phone=selectedPhone){
-  if(!phone)return;
-  try{
-    const d=await api('/api/window?phone='+encodeURIComponent(phone));
-    if(selectedPhone!==phone)return;
-    customerWindowOpen=!!d.open;
-    $('windowStatus').textContent=d.open
-      ? '● Fenêtre WhatsApp ouverte — texte et pièces jointes autorisés pendant '+Math.ceil((d.remaining_seconds||0)/3600)+' h environ.'
-      : '● Fenêtre WhatsApp fermée — l’envoi libre et les pièces jointes sont désactivés. Utilisez « Modèle ».';
-    $('windowStatus').style.color=d.open?'#39734a':'#b04d43';
-    $('messageInput').disabled=!d.open;
-    $('sendButton').disabled=!d.open;
-    $('attachButton').disabled=!d.open;
-    $('emojiButton').disabled=!d.open;
-    $('recordButton').disabled=!d.open;
-    $('templateButton').disabled=false;
-  }catch(e){notify('État de la fenêtre indisponible : '+e.message);}
-}
-async function loadWhatsAppTemplates(){
-  const d=await api('/api/templates');
-  waTemplates=d.templates||[];
-  return waTemplates;
-}
-function templateVariableCount(component){
-  const text=String(component?.text||'');
-  const matches=[...text.matchAll(/\{\{\s*(\d+)\s*\}\}/g)];
-  return matches.reduce((n,m)=>Math.max(n,Number(m[1])||0),0);
-}
 async function sendTemplateMessage(){
   if(!selectedPhone)return;
   const to=selectedPhone;
+  let name='',language='fr',parameters=[];
+  try{
+    const catalog=await api('/api/templates');
+    const approved=catalog.templates||[];
+    if(approved.length){
+      const choices=approved.map((t,i)=>(i+1)+'. '+t.name+' ('+t.language+')').join('\\n');
+      const answer=prompt('Choisissez un modèle WhatsApp approuvé en saisissant son numéro :\\n\\n'+choices);
+      if(answer===null||!answer.trim())return;
+      const index=Number(answer.trim())-1;
+      if(!Number.isInteger(index)||index<0||index>=approved.length){notify('Sélection de modèle invalide.');return;}
+      name=approved[index].name;language=approved[index].language||'fr';
+    }else{
+      name=prompt('Nom exact du modèle WhatsApp approuvé dans Meta (ex. bienvenue_client) :');
+      if(!name)return;
+      language=prompt('Code langue du modèle (ex. fr, fr_FR, ar, en_US) :','fr');
+      if(!language)return;
+    }
+    const raw=prompt('Valeurs des variables BODY dans l’ordre, séparées par |. Laissez vide si le modèle ne contient aucune variable :','');
+    if(raw===null)return;
+    parameters=raw.trim()?raw.split('|').map(value=>value.trim()):[];
+  }catch(e){notify('Chargement des modèles impossible : '+e.message);return;}
   $('templateButton').disabled=true;
   try{
-    const templates=await loadWhatsAppTemplates();
-    if(!templates.length){notify('Aucun modèle approuvé disponible dans ce compte WhatsApp.');return;}
-    const options=templates.map((t,i)=>'<option value="'+i+'">'+esc(t.name)+' · '+esc(t.language)+' · '+esc(t.status)+'</option>').join('');
-    openModal('Envoyer un modèle WhatsApp',
-      '<label class="small">Modèle approuvé par Meta</label><select class="field" id="waTemplateSelect">'+options+'</select><div id="waTemplateVariables"></div><p class="small muted">Seuls les modèles dont le statut est APPROVED sont proposés.</p>',
-      async()=>{
-        const t=waTemplates[Number($('waTemplateSelect').value)];
-        if(!t)throw new Error('Sélectionnez un modèle.');
-        const components=[];
-        for(const component of (t.components||[])){
-          const kind=String(component.type||'').toUpperCase();
-          if(!['BODY','HEADER'].includes(kind)||component.format&&kind==='HEADER'&&component.format!=='TEXT')continue;
-          const count=templateVariableCount(component);
-          if(!count)continue;
-          const parameters=[];
-          for(let i=1;i<=count;i++){
-            const input=$('tpl_'+kind+'_'+i);
-            const value=input?.value.trim()||'';
-            if(!value)throw new Error('Renseignez toutes les variables du '+kind.toLowerCase()+'.');
-            parameters.push({type:'text',text:value});
-          }
-          components.push({type:kind.toLowerCase(),parameters});
-        }
-        const result=await api('/api/send-template',{method:'POST',body:JSON.stringify({to,name:t.name,language:t.language,components})});
-        $('modal').classList.remove('open');
-        notify('Modèle accepté par WhatsApp. Identifiant : '+(result.message_id||'non communiqué')+'. Le statut final sera actualisé par les accusés WhatsApp.');
-        if(selectedPhone===to)await loadMessages(to);
-        await loadContacts();
-      });
-    function renderTemplateVariables(){
-      const t=waTemplates[Number($('waTemplateSelect').value)];
-      const target=$('waTemplateVariables');
-      target.innerHTML='';
-      for(const component of (t?.components||[])){
-        const kind=String(component.type||'').toUpperCase();
-        if(!['BODY','HEADER'].includes(kind)||component.format&&kind==='HEADER'&&component.format!=='TEXT')continue;
-        const count=templateVariableCount(component);
-        if(!count)continue;
-        const heading=document.createElement('p');heading.className='small';heading.textContent='Variables '+kind.toLowerCase();target.appendChild(heading);
-        for(let i=1;i<=count;i++){
-          const label=document.createElement('label');label.className='small';label.textContent=kind+' · Variable {{'+i+'}}';
-          const input=document.createElement('input');input.className='field';input.id='tpl_'+kind+'_'+i;input.placeholder='Valeur '+i;
-          target.append(label,input);
-        }
-      }
-    }
-    $('waTemplateSelect').addEventListener('change',renderTemplateVariables);
-    renderTemplateVariables();
-  }catch(e){notify('Impossible de charger les modèles : '+e.message);}
+    await api('/api/send-template',{method:'POST',body:JSON.stringify({to,name:name.trim(),language:language.trim(),parameters})});
+    notify('Modèle accepté par Meta. Il ne rouvre pas la fenêtre : attendez la réponse du client pour reprendre les messages libres.');
+    if(selectedPhone===to)await loadMessages(to);
+    await loadContacts();
+  }catch(e){notify('Envoi du modèle impossible : '+e.message);}
   finally{$('templateButton').disabled=!selectedPhone;}
 }
 async function sendMessage(){if(!selectedPhone)return;const targetPhone=selectedPhone;const message=$('messageInput').value.trim(),files=Array.from($('fileInput').files||[]);if(!message&&!files.length)return;$('sendButton').disabled=true;$('attachButton').disabled=true;try{if(files.length){for(let i=0;i<files.length;i++){const f=new FormData();f.append('to',targetPhone);f.append('caption',i===0?message:'');if(i===0&&replyTarget?.whatsapp_message_id)f.append('context_message_id',replyTarget.whatsapp_message_id);f.append('file',files[i]);notify('Envoi du fichier '+(i+1)+'/'+files.length+' : '+files[i].name);await api('/api/send-media',{method:'POST',body:f});}}else await api('/api/send',{method:'POST',body:JSON.stringify({to:targetPhone,message,context_message_id:replyTarget?.whatsapp_message_id||null})});if(selectedPhone===targetPhone){$('fileInput').value='';$('messageInput').value='';resizeMessageInput();clearReply();closeEmojiPanel();closeAttachMenu();clearPreview();notify('Envoi terminé.');await loadMessages(targetPhone);}await loadContacts();}catch(e){notify('Envoi interrompu : '+e.message+' Les fichiers déjà envoyés ne seront pas renvoyés automatiquement.');if(selectedPhone===targetPhone)await loadMessages(targetPhone);}finally{$('sendButton').disabled=!selectedPhone;$('attachButton').disabled=!selectedPhone;}}
@@ -453,16 +421,12 @@ $('recordButton').addEventListener('click',async()=>{try{if(voiceRecorder&&voice
 checkLogin();
 </script></body></html>`;
 
-async function getCustomerWindow(db, phone) {
-  const row = await db.prepare(`SELECT created_at FROM messages WHERE contact_phone=? AND direction='inbound' ORDER BY id DESC LIMIT 1`).bind(phone).first();
-  if (!row?.created_at) return { open:false, last_inbound_at:null, remaining_seconds:0 };
-  const age = await db.prepare(`SELECT (julianday('now') - julianday(?)) * 86400 AS seconds`).bind(row.created_at).first();
-  const seconds = Number(age?.seconds);
-  const remaining = Number.isFinite(seconds) ? Math.max(0, 86400-seconds) : 0;
-  return { open:Number.isFinite(seconds) && seconds>=0 && seconds<86400, last_inbound_at:row.created_at, remaining_seconds:Math.floor(remaining) };
-}
 async function hasOpenCustomerWindow(db, phone) {
-  return (await getCustomerWindow(db,phone)).open;
+  // WhatsApp customer-service window: 24 hours from the customer's latest inbound message.
+  const row = await db.prepare(`SELECT created_at FROM messages WHERE contact_phone=? AND direction='inbound' ORDER BY id DESC LIMIT 1`).bind(phone).first();
+  if (!row?.created_at) return false;
+  const age = await db.prepare(`SELECT (julianday('now') - julianday(?)) * 86400 AS seconds`).bind(row.created_at).first();
+  return Number(age?.seconds) >= 0 && Number(age?.seconds) < 24 * 60 * 60;
 }
 
 function metaErrorText(error) {
@@ -529,6 +493,25 @@ export default {
     try{await ensureExtras(env.DB);}catch(e){console.error("D1 initialization",e);return json({error:"Impossible de préparer les tables complémentaires D1."},500);}
     const bodyJson=async()=>{try{return await request.json();}catch{return null;}};
     if(path==="/api/me"&&method==="GET")return json({authenticated:true});
+    if(path==="/api/window-status"&&method==="GET"){
+      const phone=String(url.searchParams.get("phone")||"").replace(/\D/g,"");
+      if(!phone)return json({error:"Contact manquant."},400);
+      const row=await env.DB.prepare(`SELECT created_at FROM messages WHERE contact_phone=? AND direction='inbound' ORDER BY id DESC LIMIT 1`).bind(phone).first();
+      if(!row?.created_at)return json({open:false,last_inbound:null,remaining_seconds:0});
+      const age=await env.DB.prepare(`SELECT (julianday('now')-julianday(?))*86400 AS seconds`).bind(row.created_at).first();
+      const seconds=Math.max(0,Number(age?.seconds||0));
+      const remaining=Math.max(0,Math.floor(86400-seconds));
+      return json({open:seconds<86400,remaining_seconds:remaining,last_inbound:row.created_at});
+    }
+    if(path==="/api/templates"&&method==="GET"){
+      if(!env.WHATSAPP_TOKEN||!env.WABA_ID)return json({templates:[],configured:false});
+      try{
+        const r=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.WABA_ID}/message_templates?fields=name,status,language,category&limit=100`,{headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`}});
+        const d=await r.json();
+        if(!r.ok)return json({error:metaErrorText(d.error)},r.status);
+        return json({configured:true,templates:(d.data||[]).filter(t=>t.status==='APPROVED').map(t=>({name:t.name,language:t.language,category:t.category}))});
+      }catch(e){console.error('WhatsApp template list error',e);return json({error:'Impossible de récupérer les modèles Meta.'},502);}
+    }
     const mediaMatch=path.match(/^\/api\/media\/([A-Za-z0-9_-]+)$/);
     if(mediaMatch&&method==="GET"){
       if(!env.WHATSAPP_TOKEN)return json({error:"WHATSAPP_TOKEN is not configured."},500);
@@ -541,29 +524,6 @@ export default {
         for(const h of ["Content-Length","Content-Range","Accept-Ranges"])if(file.headers.get(h))outHeaders.set(h,file.headers.get(h));
         return new Response(file.body,{status:file.status,headers:outHeaders});
       }catch(e){console.error("WhatsApp media proxy",e);return json({error:"Impossible de récupérer ce média."},502);}
-    }
-    if(path==="/api/window"&&method==="GET"){
-      const phone=String(url.searchParams.get("phone")||"").replace(/\D/g,"");
-      if(phone.length<8||phone.length>15)return json({error:"Numéro de contact invalide."},400);
-      return json(await getCustomerWindow(env.DB,phone));
-    }
-    if(path==="/api/templates"&&method==="GET"){
-      if(!env.WHATSAPP_TOKEN)return json({error:"WHATSAPP_TOKEN n’est pas configuré."},500);
-      const wabaId=env.WHATSAPP_BUSINESS_ACCOUNT_ID||env.WABA_ID;
-      if(!wabaId)return json({error:"Configurez WHATSAPP_BUSINESS_ACCOUNT_ID (identifiant du compte WhatsApp Business) dans les variables Cloudflare."},500);
-      try{
-        const all=[];let next=`https://graph.facebook.com/${GRAPH_API_VERSION}/${wabaId}/message_templates?fields=name,status,language,components&limit=100`;
-        while(next&&all.length<500){
-          const r=await fetch(next,{headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`}});
-          const d=await r.json();
-          if(!r.ok)return json({error:metaErrorText(d.error)},r.status);
-          all.push(...(d.data||[]));
-          next=d.paging?.next||null;
-        }
-        const templates=all.filter(t=>String(t.status||'').toUpperCase()==='APPROVED')
-          .map(t=>({name:t.name,language:t.language,status:t.status,components:t.components||[]}));
-        return json({templates});
-      }catch(e){console.error("WhatsApp template list error",e);return json({error:"Impossible de récupérer les modèles Meta."},502);}
     }
     if(path==="/api/dashboard"&&method==="GET"){
       const [c,m]=await Promise.all([env.DB.prepare(`SELECT COUNT(*) n FROM contacts`).first(),env.DB.prepare(`SELECT direction,COUNT(*) n FROM messages GROUP BY direction`).all()]);
@@ -612,31 +572,11 @@ export default {
     if(path==="/api/send-template"&&method==="POST"){
       if(!env.WHATSAPP_TOKEN||!env.PHONE_NUMBER_ID)return json({error:"WhatsApp credentials are not configured."},500);
       const b=await bodyJson();const to=String(b?.to||"").replace(/\D/g,"");const name=String(b?.name||"").trim();const language=String(b?.language||"").trim();
-      const components=Array.isArray(b?.components)?b.components:[];
       const parameters=Array.isArray(b?.parameters)?b.parameters.map(v=>String(v??"").trim()):[];
       if(!to||to.length<8||to.length>15||!name||! /^[a-zA-Z0-9_]+$/.test(name)||!language||! /^[a-zA-Z_]+$/.test(language))return json({error:"Destinataire, nom de modèle ou code langue invalide."},400);
-      if(components.length>4||parameters.length>20)return json({error:"Trop de variables pour ce modèle."},400);
-      const cleanComponents=[];
-      for(const c of components){
-        const type=String(c?.type||'').toLowerCase();
-        if(!['header','body'].includes(type)||!Array.isArray(c.parameters)||c.parameters.length>20)return json({error:"Structure de variables du modèle invalide."},400);
-        const vals=c.parameters.map(p=>String(p?.text??'').trim());
-        if(vals.some(v=>!v))return json({error:"Toutes les variables du modèle doivent être renseignées."},400);
-        cleanComponents.push({type,parameters:vals.map(text=>({type:'text',text}))});
-      }
-      if(!components.length&&parameters.length)cleanComponents.push({type:"body",parameters:parameters.map(text=>({type:"text",text}))});
-      const payload={messaging_product:"whatsapp",recipient_type:"individual",to,type:"template",template:{name,language:{code:language},...(cleanComponents.length?{components:cleanComponents}:{})}};
-      try{
-        const r=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/messages`,{method:"POST",headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`,"Content-Type":"application/json"},body:JSON.stringify(payload)});
-        const d=await r.json();
-        if(!r.ok){console.error("WhatsApp template send rejected",{status:r.status,code:d.error?.code,subcode:d.error?.error_subcode,type:d.error?.type,fbtrace_id:d.error?.fbtrace_id});return json({error:metaErrorText(d.error)},r.status);}
-        const id=d.messages?.[0]?.id||null;
-        const variableSummary=cleanComponents.flatMap(c=>c.parameters.map(p=>p.text));
-        const logText=`Modèle WhatsApp : ${name}${variableSummary.length?" — "+variableSummary.join(" | "):""}`;
-        await env.DB.prepare(`INSERT OR IGNORE INTO contacts(phone) VALUES(?)`).bind(to).run();
-        await env.DB.prepare(`INSERT INTO messages(whatsapp_message_id,contact_phone,direction,message_type,message_text,status) VALUES(?,?,'outbound','template',?,'sent')`).bind(id,to,logText).run();
-        return json({success:true,message_id:id,status:"sent"});
-      }catch(e){console.error("WhatsApp template send error",e);return json({error:"Impossible de contacter WhatsApp pour envoyer le modèle."},502);}
+      if(parameters.length>20||parameters.some(v=>!v))return json({error:"Les variables du modèle sont invalides (20 maximum, aucune valeur vide)."},400);
+      const payload={messaging_product:"whatsapp",recipient_type:"individual",to,type:"template",template:{name,language:{code:language},...(parameters.length?{components:[{type:"body",parameters:parameters.map(text=>({type:"text",text}))}]}:{})}};
+      try{const r=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${env.PHONE_NUMBER_ID}/messages`,{method:"POST",headers:{Authorization:`Bearer ${env.WHATSAPP_TOKEN}`,"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok){console.error("WhatsApp template send rejected",{status:r.status,code:d.error?.code,subcode:d.error?.error_subcode,type:d.error?.type,fbtrace_id:d.error?.fbtrace_id});return json({error:metaErrorText(d.error)},r.status);}const id=d.messages?.[0]?.id||null;const logText=`Modèle WhatsApp : ${name}${parameters.length?" — "+parameters.join(" | "):""}`;await env.DB.prepare(`INSERT OR IGNORE INTO contacts(phone) VALUES(?)`).bind(to).run();await env.DB.prepare(`INSERT INTO messages(whatsapp_message_id,contact_phone,direction,message_type,message_text,status) VALUES(?,?,'outbound','template',?,'sent')`).bind(id,to,logText).run();return json({success:true,message_id:id});}catch(e){console.error("WhatsApp template send error",e);return json({error:"Impossible de contacter WhatsApp pour envoyer le modèle."},502);}
     }
     if(path==='/api/forward'&&method==='POST'){
       if(!env.WHATSAPP_TOKEN||!env.PHONE_NUMBER_ID)return json({error:'WhatsApp credentials are not configured.'},500);
